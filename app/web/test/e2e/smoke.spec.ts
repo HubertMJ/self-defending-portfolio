@@ -2895,7 +2895,8 @@ test("ASCII mode: a link turns it on, the diagram is drawn in characters, typing
   const dg = page.locator("pre.ascii-dg:not([hidden])").first();
   await expect(dg).toContainText("Cloudflare edge");
   await expect(dg).toContainText("Falco");
-  await expect(page.locator(".ascii-banner")).toBeVisible();
+  // On the character grid (src/tui/cluster.css) the name is the title, set large: no banner over it.
+  await expect(page.locator(".ascii-banner")).toHaveCount(0);
   await expect.poll(() => dg.evaluate((el) => el.scrollWidth <= (el.parentElement as HTMLElement).clientWidth + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // The drawing passes a click on a box to the diagram's node, which the node panel marks open.
