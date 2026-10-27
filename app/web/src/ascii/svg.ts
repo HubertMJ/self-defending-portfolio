@@ -6,7 +6,8 @@
 
 import { Grid, walk, type Cell, type Step } from "./grid";
 
-export interface Edge { el: Element | null; cells: Cell[]; to: string | null; k: string }
+/** A line: its cells in order, the box it leaves (`from`) and the one it points at (`to`), and its colour class. */
+export interface Edge { el: Element | null; cells: Cell[]; from: string | null; to: string | null; k: string }
 export interface Drawing { g: Grid; edges: Edge[]; nodes: Map<string, Element> }
 
 const num = (v: string | null): number => (v ? parseFloat(v) || 0 : 0);
@@ -23,17 +24,18 @@ function offset(el: Element, svg: Element): [number, number] {
 }
 
 /** The colour class of a node: its role--x class, the landing page's project colour (em-site,
- * em-project, em-lab on the node or its box group), or neutral. */
+ * em-project, em-lab, em-work on the node or its box group), or neutral. */
 const role = (el: Element): string => {
   const all = `${cls(el)} ${cls(el.querySelector("g"))}`;
-  return all.match(/role--([\w-]+)/)?.[1] ?? all.match(/\bem-(site|project|lab|path)\b/)?.[1] ?? "neutral";
+  return all.match(/role--([\w-]+)/)?.[1] ?? all.match(/\bem-(site|project|lab|work|path)\b/)?.[1] ?? "neutral";
 };
 
-/** Word-wrap one line to `w` characters, breaking at " · " or spaces. */
+/** Word-wrap one line to `w` characters, breaking at " · " or spaces; a word longer than the line
+ * (a repository's name on a phone) breaks after a hyphen rather than being cut. */
 export function wrap(s: string, w: number): string[] {
   const out: string[] = [];
   let line = "";
-  for (const word of s.split(/(?<= · )|(?<= )/)) {
+  for (const word of s.split(/(?<= · )|(?<= )|(?<=-)(?=\S)/)) {
     if ([...(line + word).trimEnd()].length > w && line) { out.push(line.trimEnd()); line = ""; }
     line += word;
   }
@@ -78,12 +80,17 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
   const cols = Math.ceil(vb[2] * sx) + 2;
   if (cols > maxCols) sx *= maxCols / cols;
   const wrapped = new Map<NodeIn, string[]>();
+  const titleRows = new Map<NodeIn, number>();
   let sy = 0;
   for (const n of nodes) {
     if (!n.boxed) { wrapped.set(n, n.lines); continue; }
     const iw = Math.max(4, Math.round((n.x + n.w) * sx) - Math.round(n.x * sx) - 1);
-    const ws = n.lines.flatMap((l, i) => (i === 0 ? [[...l].slice(0, iw).join("")] : wrap(l, iw)));
+    // The title wraps like the words below it (on a narrow screen a box has fewer columns than its
+    // name has letters): the box grows by a row rather than cutting the name.
+    const title = wrap(n.lines[0] ?? "", iw);
+    const ws = [...title, ...n.lines.slice(1).flatMap((l) => wrap(l, iw))];
     wrapped.set(n, ws);
+    titleRows.set(n, Math.max(1, title.length));
     sy = Math.max(sy, (ws.length + 2.2) / n.h);
   }
   if (!sy) sy = 0.06;
@@ -130,7 +137,7 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
       continue;
     }
     const r0 = Y(n.y), c0 = X(n.x), c1 = X(n.x + n.w), r1 = Math.max(r0 + ws.length + 1, Y(n.y + n.h));
-    g.box(n.id, r0, c0, c1 - c0 + 1, r1 - r0 + 1, n.k, ws, Math.floor((r1 - r0 - 1 - ws.length) / 2));
+    g.box(n.id, r0, c0, c1 - c0 + 1, r1 - r0 + 1, n.k, ws, Math.floor((r1 - r0 - 1 - ws.length) / 2), titleRows.get(n) ?? 1);
     boxes.push({ n, r0, c0, r1, c1 });
   }
   const boxAt = (r: number, c: number) => boxes.find((b) => r >= b.r0 && r <= b.r1 && c >= b.c0 && c <= b.c1);
@@ -152,10 +159,11 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
     while (cells.length && boxAt(cells[cells.length - 1][0], cells[cells.length - 1][1])) cells.pop();
     while (cells.length && boxAt(cells[0][0], cells[0][1])) cells.shift();
     if (!cells.length) continue;
-    const end = cells[cells.length - 1];
+    const end = cells[cells.length - 1], start = cells[0];
     const to = boxAt(end[0] + end[2], end[1] + end[3])?.n ?? null;
+    const from = boxAt(start[0] - start[2], start[1] - start[3])?.n ?? null;
     const k = to ? `r-${to.k.slice(2)}` : "r-neutral";
-    edges.push({ el: group ?? p, cells: g.line(cells, k), to: to?.id ?? null, k });
+    edges.push({ el: group ?? p, cells: g.line(cells, k), from: from?.id ?? null, to: to?.id ?? null, k });
   }
 
   // Edge labels, where they find blank cells next to their spot.

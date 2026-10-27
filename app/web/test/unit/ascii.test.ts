@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Grid, walk } from "../../src/ascii/grid";
 import { fromSvg, wrap } from "../../src/ascii/svg";
-import { bigText } from "../../src/ascii";
+import { bigText, routeTo } from "../../src/ascii";
 
 const rows = (g: Grid): string[] => {
   const pre = document.createElement("pre");
@@ -42,13 +42,26 @@ describe("ASCII mode: the character grid", () => {
   it("wraps words at the middle dots and spaces", () => {
     expect(wrap("Security Analytics · beacon monitor", 20)).toEqual(["Security Analytics ·", "beacon monitor"]);
     expect(wrap("short", 20)).toEqual(["short"]);
+    // A word longer than the line breaks after a hyphen, not in the middle of a syllable.
+    expect(wrap("self-defending-portfolio", 22)).toEqual(["self-defending-", "portfolio"]);
+    expect(wrap("Self-defending cluster", 22)).toEqual(["Self-defending cluster"]);
   });
 
-  it("block letters: five rows, every row the same width", () => {
+  it("block letters: five rows, every row the same width; slim ones three cells a letter", () => {
     const b = bigText("Lab 2");
     expect(b).toHaveLength(5);
     expect(new Set(b.map((l) => [...l].length)).size).toBe(1);
-    expect(bigText("Jabłoński")).toEqual(bigText("JABLONSKI"));
+    const slim = bigText("Jabłoński", true);
+    expect(new Set(slim.map((l) => [...l].length)).size).toBe(1);
+    // Jabłoński keeps its ł and ń: six rows, the accent above the N, the Ł its own letter.
+    expect(slim).toHaveLength(6);
+    expect([...slim[0]].length).toBe(9 * 4 - 1);
+    expect(slim[0].trim()).toBe("██");
+    expect(bigText("Hubert")).toHaveLength(5);
+    expect(bigText("Łódź")[0]).toContain("██");
+    expect([...b[0]].length).toBeGreaterThan([...bigText("Lab 2", true)[0]].length);
+    expect(bigText("Jablonski")).toEqual(bigText("JABLONSKI"));
+    expect(bigText("Jabłoński").slice(1)).not.toEqual(bigText("JABLONSKI"));
   });
 });
 
@@ -77,6 +90,7 @@ describe("ASCII mode: reading an SVG diagram", () => {
   it("one line per edge (not its glow), trimmed at both boxes, ending in an arrow into the target", () => {
     const { g, edges } = fromSvg(two, 80);
     expect(edges).toHaveLength(1);
+    expect(edges[0].from).toBe("a");
     expect(edges[0].to).toBe("b");
     expect(edges[0].k).toBe("r-detect");
     const [r, c] = edges[0].cells[edges[0].cells.length - 1];
@@ -86,5 +100,29 @@ describe("ASCII mode: reading an SVG diagram", () => {
 
   it("never wider than asked", () => {
     expect(fromSvg(two, 30).g.w).toBeLessThanOrEqual(32);
+  });
+
+  // A route: from the box nothing points at, line after line, to a box with no way on; at a fork the
+  // branch that leads to the box asked for, so the route under reduced motion is the way to the page.
+  it("finds a route from an entry to a destination, through the fork asked for", () => {
+    const fork = svg(`
+      <g class="ld-node" data-node="in"><rect x="0" y="40" width="80" height="40"/><text>In</text></g>
+      <g class="ld-node" data-node="mid"><rect x="140" y="40" width="80" height="40"/><text>Mid</text></g>
+      <g class="ld-node ld-role--detect" data-node="x"><rect x="300" y="0" width="80" height="40"/><text>X</text></g>
+      <g class="ld-node ld-role--record" data-node="y"><rect x="300" y="80" width="80" height="40"/><text>Y</text></g>
+      <path class="ld-line" d="M80,60 L140,60"/>
+      <path class="ld-line" d="M220,60 L260,60 L260,20 L300,20"/>
+      <path class="ld-line" d="M220,60 L260,60 L260,100 L300,100"/>`);
+    const d = fromSvg(fork, 80);
+    expect(d.edges.map((e) => `${e.from}>${e.to}`)).toEqual(["in>mid", "mid>x", "mid>y"]);
+    for (const to of ["x", "y"]) {
+      const r = routeTo(d, to);
+      expect(r?.boxes).toEqual(["in", "mid", to]);
+      expect(r?.edges.map((i) => d.edges[i].to)).toEqual(["mid", to]);
+    }
+    const any = routeTo(d, null);
+    expect(any?.boxes.slice(0, 2)).toEqual(["in", "mid"]);
+    expect(["x", "y"]).toContain(any?.boxes[2]);
+    expect(routeTo({ ...d, edges: [] }, null)).toBeNull();
   });
 });
