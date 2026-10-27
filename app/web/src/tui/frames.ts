@@ -2,8 +2,8 @@
 // page's boxes are drawn by its panels after load and redrawn as runs play out (a panel's content is
 // replaced wholesale, its frame with it), so a frame here is kept, not drawn once: every box the
 // selector matches gets one as it appears, gets it back when its content was replaced, and loses it
-// when it goes. Each box is also kept a whole number of rows tall (--snap, the padding that makes up
-// the last row), so its frame of box-drawing characters is exactly the box and what follows it starts
+// when it goes. Each box is also kept a whole number of rows tall (--snap, the height of a last
+// line of nothing that makes up the last row), so its frame of box-drawing characters is exactly the box and what follows it starts
 // on a row; the boxes the grid frames itself (setupAscii's `grid`) are kept on the rows too. Mounted
 // with the mode (setupAscii's extras); returns what takes it all away again.
 
@@ -21,9 +21,10 @@ export function mountFrames(selector: string, titles: Record<string, string> = {
   const framed = (el: HTMLElement): boolean => [...el.children].some((c) => c.classList.contains("box__frame"));
   const snapOf = (el: HTMLElement, b: Box): void => {
     const natural = el.getBoundingClientRect().height - b.snap;
-    const snap = Math.round((Math.ceil(natural / ROW_PX - 0.001) * ROW_PX - natural) * 100) / 100;
-    if (Math.abs(snap - b.snap) < 0.01) return;
-    b.snap = Math.max(0, snap);
+    // Layout is in 1/64 px, so the remainder is exact: no rounding, or the box ends a hair off the row.
+    const snap = Math.max(0, Math.ceil(natural / ROW_PX - 0.001) * ROW_PX - natural);
+    if (Math.abs(snap - b.snap) < 0.001) return;
+    b.snap = snap;
     el.style.setProperty("--snap", `${b.snap}px`);
   };
   const add = (el: HTMLElement): void => {
@@ -47,10 +48,10 @@ export function mountFrames(selector: string, titles: Record<string, string> = {
     for (const el of document.querySelectorAll<HTMLElement>(selector)) if (!boxes.has(el)) add(el);
   };
   sync();
-  // At most once a frame, and not for the frames' own redraws.
+  // At most once a frame, and not for the frames' own redraws nor the drawings' packets (a few a second).
   let queued = 0;
   const mo = new MutationObserver((records) => {
-    if (queued || records.every((r) => (r.target as Element).closest?.(".box__frame"))) return;
+    if (queued || records.every((r) => (r.target as Element).closest?.(".box__frame, .ascii-dg-wrap"))) return;
     queued = requestAnimationFrame(() => { queued = 0; sync(); });
   });
   mo.observe(document.body, { childList: true, subtree: true });

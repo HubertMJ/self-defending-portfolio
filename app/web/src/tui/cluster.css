@@ -20,8 +20,10 @@ html.ascii #main :is(button, input, select, textarea) { font: inherit; font-size
 html.ascii .visually-hidden-ascii, html.ascii #main :is(#console-title, #timeline-title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html.ascii #main :is(code, kbd, samp, pre, small) { font-size: var(--cell); line-height: var(--row); background: none; padding: 0; }
 html.ascii #main code { color: var(--accent); }
-/* A box: one row and two columns in from its frame, and a last row made up to a whole one (--snap). */
-html.ascii #main .tui-box { padding: var(--row) calc(2 * var(--cw)) calc(var(--row) + var(--snap, 0px)); margin: 0; background: var(--bg); }
+/* A box: one row and two columns in from its frame, and its last row made up to a whole one (--snap,
+ * in the content box, so the frame, which follows the content box, is redrawn with it). */
+html.ascii #main .tui-box { padding: var(--row) calc(2 * var(--cw)); margin: 0; background: var(--bg); }
+html.ascii #main .tui-box::after { content: ""; display: block; flex: none; grid-column: 1 / -1; height: var(--snap, 0px); }
 /* The sections, as every page has them (the rule above took their padding). */
 html.ascii #main :is(.hero, .section) { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); }
 html.ascii #main :is(.eyebrow, h2) { margin-bottom: var(--row); }
@@ -35,9 +37,11 @@ html.ascii #main .section__body { display: flex; flex-direction: column; gap: va
 html.ascii #main .section__body > * { margin: 0; }
 
 /* ---------- the header: the page's tools on its row ---------- */
-html.ascii .site-header__tools { display: flex; align-items: baseline; gap: 0 calc(2 * var(--cw)); }
+html.ascii .site-header__inner { align-items: flex-start; }
+html.ascii .site-nav { margin: 0; padding: 0; }
+html.ascii .site-header__tools { display: flex; align-items: center; height: var(--row); gap: 0 calc(2 * var(--cw)); }
 html.ascii :is(.conn, .tech-toggle, .tech-toggle *) { font-size: var(--cell); line-height: var(--row); letter-spacing: 0; }
-html.ascii .site-header .conn { margin: 0; padding: 0; border: 0; background: none; color: var(--text-faint); }
+html.ascii .site-header .conn { display: inline-flex; align-items: center; gap: 0 var(--cw); height: var(--row); margin: 0; padding: 0; border: 0; background: none; color: var(--text-faint); }
 html.ascii .tech-toggle { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); font-weight: 400; cursor: pointer; }
 html.ascii .tech-toggle::before { content: "["; color: var(--text-faint); } html.ascii .tech-toggle::after { content: "]"; color: var(--text-faint); }
 html.ascii .tech-toggle[aria-pressed="true"] { color: var(--detect); }
@@ -52,13 +56,17 @@ html.ascii #main .hero__actions { display: flex; flex-wrap: wrap; gap: var(--row
 html.ascii #main .hero__numbers { margin-top: var(--row); }
 
 /* The architecture drawing breaks out of the measure so the wide drawing has its columns on a
- * desktop: as wide as the figure's columns, centred on the measure's axis. */
-html.ascii #main #diagram { width: calc(var(--fig) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc(var(--fig-left) * var(--cw)); }
+ * desktop: as wide as the figure's columns, centred on the measure's axis; in the measure where the
+ * tall drawing shows. */
+html.ascii #main #diagram { width: calc(var(--cols) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc(var(--left) * var(--cw)); }
+@media (min-width: 1360px) { html.ascii #main #diagram { width: calc(var(--fig) * var(--cw)); margin-left: calc(var(--fig-left) * var(--cw)); } }
 html.ascii #main #diagram figcaption { margin-top: var(--row); }
 html.ascii #main #diagram .dg-legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
 html.ascii #main .dg-wrap > .dg-wide { display: none; max-width: none; }
-html.ascii #main .dg-narrow { max-width: none; }
-@media (min-width: 1200px) { html.ascii #main .dg-wrap > .dg-wide { display: block; } html.ascii #main .dg-narrow { display: none; } }
+/* The wide drawing needs some 160 columns (squeezed under that it comes out a column wider than
+ * asked, src/ascii); narrower than 1360 px the tall one shows, a phone's in landscape too. */
+html.ascii #main .dg-narrow { display: block; max-width: none; }
+@media (min-width: 1360px) { html.ascii #main .dg-wrap > .dg-wide { display: block; } html.ascii #main .dg-narrow { display: none; } }
 html.ascii #main #diagram .dg-status { color: var(--text-muted); }
 
 /* ---------- the attack: the terminal, the tour beside it ---------- */
@@ -73,7 +81,7 @@ html.ascii #main .tour-below .tour__panel { margin: 0; padding: var(--row) calc(
   html.ascii #main .attack-stage { width: calc(var(--fig) * var(--cw)); margin-left: calc((var(--fig-left) - var(--left)) * var(--cw)); grid-template-columns: minmax(0, 1fr) calc(40 * var(--cw)); }
   html.ascii #main .tour-wrap { grid-column: 2; grid-row: 1; align-self: stretch; }
   html.ascii #main .terminal-wrap { grid-column: 1; grid-row: 1; }
-  html.ascii #main .tour[data-layout="side"], html.ascii #main .tour--skipped { top: calc(var(--header-h, 0px) + var(--row)); padding: var(--row) calc(2 * var(--cw)) calc(var(--row) + var(--snap, 0px)); }
+  html.ascii #main .tour[data-layout="side"], html.ascii #main .tour--skipped { top: calc(var(--header-h, 0px) + var(--row)); }
 }
 html.ascii #main .tour-below { display: block; }
 @media (min-width: 1100px) { html.ascii #main .tour-below { display: none; } }
@@ -123,3 +131,12 @@ html.ascii #main .term-start__objectives li::before { left: 0; }
 html.ascii #main .btn--attack { width: auto; color: var(--text); background: none; }
 html.ascii #main .btn--attack:hover, html.ascii #main .btn--attack:focus-visible { background: var(--attack); color: var(--accent-ink); }
 html.ascii #main .btn--attack .btn__icon { color: var(--attack); font-size: var(--cell); }
+
+/* ---------- nothing moves but the characters ---------- */
+/* The SVG the drawing is read from stays laid out for screen readers but is not seen: its own ambient
+ * traffic (offset-path dots, glows) would only cost the main thread a style pass a frame. Nor does
+ * the connection's dot pulse; it is a character's colour. */
+html.ascii #diagram svg *, html.ascii .conn__dot { animation: none !important; }
+/* And its pause, which ui/diagram.ts sets as the figure leaves the screen, is not a change of style that
+ * every element under the figure (the SVG's and the drawing's two thousand) must be restyled for. */
+html.ascii #main .dg-wrap { --amb-state: paused; }
