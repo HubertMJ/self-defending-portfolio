@@ -271,12 +271,12 @@ async function scrollPerf(page: Page, touch: boolean) {
   });
   const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   for (let y = 0; y < total; y += 240) { await page.mouse.wheel(0, 240); await page.waitForTimeout(16); }
+  // Then (on a phone) back up by touch, as a thumb does, from where the wheel left the page.
   if (touch) {
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     const cdp = await page.context().newCDPSession(page);
     for (let k = 0; k < 4; k++) {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 600 }] });
-      for (let i = 1; i <= 16; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y: 600 - i * 24 }] }); await page.waitForTimeout(8); }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 300 }] });
+      for (let i = 1; i <= 16; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y: 300 + i * 24 }] }); await page.waitForTimeout(8); }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await page.waitForTimeout(200);
     }
