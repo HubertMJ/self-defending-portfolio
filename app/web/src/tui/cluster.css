@@ -163,3 +163,7 @@ html.ascii #main thead th { color: var(--text-faint); font-weight: 400; text-tra
 html.ascii #main caption { text-align: left; font-weight: 700; padding-bottom: var(--row); }
 html.ascii #main .data-table { width: 100%; }
 html.ascii #main .table-scroll > table { width: max-content; min-width: 100%; }
+
+/* ---------- the tour's controls: words, lit when pointed at ---------- */
+html.ascii #main :is(.tour__toggle, .tour__skip, .tour__more) { padding: 0; background: none; color: var(--accent); }
+html.ascii #main :is(.tour__toggle, .tour__skip, .tour__more):is(:hover, :focus-visible) { background: var(--accent); color: var(--accent-ink); outline: none; }
