@@ -1,0 +1,125 @@
+/* The self-defending cluster's page in ASCII mode (html.ascii): the grid itself and everything every
+ * page shares is src/ascii/tui.css, imported first; here only what this page has. Linked after
+ * styles.css, so a rule here outranks one there of the same specificity. The page is large and its
+ * panels are many, so it starts from one rule for all of them (under #main, which outranks every
+ * component rule of styles.css): every word the cell's size on the line, no border, no rounded
+ * corner, no padding or margin that is not whole cells and rows; then each component as it needs.
+ * The frames round the boxes are src/tui/frames.ts's. */
+
+@import "../ascii/tui.css";
+
+/* ---------- one grid for every panel ---------- */
+html.ascii #main *:not(h1, .ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-pk, svg, svg *) {
+  font-size: var(--cell); line-height: var(--row); letter-spacing: 0; border-width: 0; border-radius: 0; box-shadow: none; text-shadow: none;
+  margin-top: 0; margin-bottom: 0; padding: 0; min-height: 0; transition: none; }
+/* Inside a box, no box of its own: the frame says where it is, the words and their colours the rest. */
+html.ascii #main :is(div, section, article, aside, header, footer, ul, ol, li, dl, dt, dd, details, summary, figure, figcaption, table, thead, tbody, tr, td, th, form, p) { background-color: transparent; background-image: none; }
+/* Controls on the line, not a few px under it. */
+html.ascii #main :is(button, input, select, textarea, .btn, img) { vertical-align: top; }
+html.ascii #main :is(button, input, select, textarea) { font: inherit; font-size: var(--cell); line-height: var(--row); height: auto; }
+html.ascii .visually-hidden-ascii, html.ascii #main :is(#console-title, #timeline-title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.ascii #main :is(code, kbd, samp, pre, small) { font-size: var(--cell); line-height: var(--row); background: none; padding: 0; }
+html.ascii #main code { color: var(--accent); }
+/* A box: one row and two columns in from its frame, and a last row made up to a whole one (--snap). */
+html.ascii #main .tui-box { padding: var(--row) calc(2 * var(--cw)) calc(var(--row) + var(--snap, 0px)); margin: 0; background: var(--bg); }
+/* The sections, as every page has them (the rule above took their padding). */
+html.ascii #main :is(.hero, .section) { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); }
+html.ascii #main :is(.eyebrow, h2) { margin-bottom: var(--row); }
+html.ascii #main .section__head { margin-bottom: var(--row); }
+html.ascii #main .section__lead { max-width: calc(80 * var(--cw)); }
+html.ascii #main .section__toggle { padding: 0; background: none; color: inherit; font-weight: 700; text-align: left; }
+html.ascii #main .section__more { color: var(--text-muted); }
+/* What follows what, a row apart. */
+html.ascii #main :is(.section__body, .launcher, .attack-stage) > * + * { margin-top: var(--row); }
+html.ascii #main .section__body { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #main .section__body > * { margin: 0; }
+
+/* ---------- the header: the page's tools on its row ---------- */
+html.ascii .site-header__tools { display: flex; align-items: baseline; gap: 0 calc(2 * var(--cw)); }
+html.ascii :is(.conn, .tech-toggle, .tech-toggle *) { font-size: var(--cell); line-height: var(--row); letter-spacing: 0; }
+html.ascii .site-header .conn { margin: 0; padding: 0; border: 0; background: none; color: var(--text-faint); }
+html.ascii .tech-toggle { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); font-weight: 400; cursor: pointer; }
+html.ascii .tech-toggle::before { content: "["; color: var(--text-faint); } html.ascii .tech-toggle::after { content: "]"; color: var(--text-faint); }
+html.ascii .tech-toggle[aria-pressed="true"] { color: var(--detect); }
+html.ascii .tech-toggle:hover, html.ascii .tech-toggle:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+html.ascii :is(.tech-toggle__icon, .tech-toggle__more) { display: none; }
+
+/* ---------- the hero ---------- */
+html.ascii .hero__statement { display: block; }
+html.ascii .hero__lead { max-width: calc(72 * var(--cw)); color: var(--text); }
+html.ascii #main .hero__copy > * + * { margin-top: var(--row); }
+html.ascii #main .hero__actions { display: flex; flex-wrap: wrap; gap: var(--row) calc(2 * var(--cw)); }
+html.ascii #main .hero__numbers { margin-top: var(--row); }
+
+/* The architecture drawing breaks out of the measure so the wide drawing has its columns on a
+ * desktop: as wide as the figure's columns, centred on the measure's axis. */
+html.ascii #main #diagram { width: calc(var(--fig) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc(var(--fig-left) * var(--cw)); }
+html.ascii #main #diagram figcaption { margin-top: var(--row); }
+html.ascii #main #diagram .dg-legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+html.ascii #main .dg-wrap > .dg-wide { display: none; max-width: none; }
+html.ascii #main .dg-narrow { max-width: none; }
+@media (min-width: 1200px) { html.ascii #main .dg-wrap > .dg-wide { display: block; } html.ascii #main .dg-narrow { display: none; } }
+html.ascii #main #diagram .dg-status { color: var(--text-muted); }
+
+/* ---------- the attack: the terminal, the tour beside it ---------- */
+/* On a phone and a tablet the tour above the terminal in the measure, as the page has them; from
+ * 1200 px the stage breaks out to the figure's columns: the terminal left, the tour's 40 columns
+ * right, sticky under the header as the normal look has it. */
+html.ascii #main .attack-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); min-height: 0; margin: 0; }
+html.ascii #main :is(.terminal-wrap, .tour-wrap, .tour-below) { margin: 0; }
+html.ascii #main :is(.terminal-wrap, #terminal, .terminal) { display: block; }
+html.ascii #main .tour-below .tour__panel { margin: 0; padding: var(--row) calc(2 * var(--cw)); }
+@media (min-width: 1200px) {
+  html.ascii #main .attack-stage { width: calc(var(--fig) * var(--cw)); margin-left: calc((var(--fig-left) - var(--left)) * var(--cw)); grid-template-columns: minmax(0, 1fr) calc(40 * var(--cw)); }
+  html.ascii #main .tour-wrap { grid-column: 2; grid-row: 1; align-self: stretch; }
+  html.ascii #main .terminal-wrap { grid-column: 1; grid-row: 1; }
+  html.ascii #main .tour[data-layout="side"], html.ascii #main .tour--skipped { top: calc(var(--header-h, 0px) + var(--row)); padding: var(--row) calc(2 * var(--cw)) calc(var(--row) + var(--snap, 0px)); }
+}
+html.ascii #main .tour-below { display: block; }
+@media (min-width: 1100px) { html.ascii #main .tour-below { display: none; } }
+/* The terminal's own parts: the pane (its bar, the output, the prompt) and This run beside it from
+ * 1200 px, the commands under both; every part a row apart, the output a fixed number of rows. */
+html.ascii #main .terminal { display: grid; gap: var(--row); }
+html.ascii #main .term__grid { gap: var(--row) calc(2 * var(--cw)); }
+@media (min-width: 1200px) { html.ascii #main .term__grid { grid-template-columns: minmax(0, 1fr) calc(42 * var(--cw)); } }
+html.ascii #main .term__pane { color: var(--text); }
+html.ascii #main .term__bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(2 * var(--cw)); color: var(--text-muted); }
+html.ascii #main .term__dots { display: none; }
+html.ascii #main .term__out { height: calc(24 * var(--row)); margin-top: var(--row); color: var(--text); font: inherit; font-size: var(--cell); line-height: var(--row); }
+@media (max-width: 899.98px) { html.ascii #main .term__pane > .term__out { height: calc(20 * var(--row)); } }
+html.ascii #main .term__out > * + * { margin-top: var(--row); }
+html.ascii #main .term__form { display: flex; align-items: baseline; gap: 0 var(--cw); margin-top: var(--row); }
+html.ascii #main .term__prompt { color: var(--accent); }
+html.ascii #main .term__input { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); caret-color: var(--accent); outline: none; }
+html.ascii #main .term__form:focus-within .term__prompt { background: var(--accent); color: var(--accent-ink); }
+html.ascii #main .term__send { padding: 0; background: none; color: var(--accent); }
+html.ascii #main .term__chips { gap: var(--row) calc(2 * var(--cw)); }
+html.ascii #main .term__chiprow { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+html.ascii #main .term__chip { padding: 0; background: none; color: var(--accent); }
+html.ascii #main .term__chip:hover, html.ascii #main .term__chip:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+html.ascii #main .term__palettehead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 calc(2 * var(--cw)); margin-bottom: var(--row); }
+html.ascii #main .term__legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+
+/* ---------- the one-click attacks ---------- */
+html.ascii #main .scenarios { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); margin-top: var(--row); }
+@media (min-width: 800px) { html.ascii #main .scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html.ascii #main .scenario { display: flex; flex-direction: column; }
+html.ascii #main .scenario > * + * { margin-top: var(--row); }
+html.ascii #main .scenario__technique { color: var(--text-faint); }
+html.ascii #main .scenario__actions { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); margin-top: auto; padding-top: var(--row); }
+html.ascii #main .scenario__meta { display: grid; gap: 0; }
+html.ascii #main .scenario__meta div { display: grid; grid-template-columns: calc(12 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); }
+html.ascii #main .scenario__meta :is(dt) { color: var(--text-faint); }
+
+/* ---------- the eyebrows, numbered as the page numbers its sections ---------- */
+html.ascii #main .eyebrow { padding-left: calc(4 * var(--cw)); }
+html.ascii #main .section:not([data-group]) > .wrap > .section__head > .eyebrow::before { content: "┌─[ " counter(section, decimal-leading-zero) " · "; color: var(--text-faint); }
+
+/* ---------- the terminal before a session ---------- */
+html.ascii #main .term-start > * + * { margin-top: var(--row); }
+html.ascii #main .term-start__objectives { gap: 0 calc(2 * var(--cw)); }
+html.ascii #main .term-start__objectives li { padding-left: calc(2 * var(--cw)); font-weight: 400; }
+html.ascii #main .term-start__objectives li::before { left: 0; }
+html.ascii #main .btn--attack { width: auto; color: var(--text); background: none; }
+html.ascii #main .btn--attack:hover, html.ascii #main .btn--attack:focus-visible { background: var(--attack); color: var(--accent-ink); }
+html.ascii #main .btn--attack .btn__icon { color: var(--attack); font-size: var(--cell); }

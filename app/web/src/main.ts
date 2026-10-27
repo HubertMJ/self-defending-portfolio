@@ -2,6 +2,7 @@
 // adds the live panels on top, each of which degrades to its own offline state independently.
 
 import { setupAscii } from "./ascii";
+import { CELL } from "./ascii/tui";
 import { sayHello } from "./console-hello";
 import { ApiClient } from "./lib/api";
 import { Backfill } from "./lib/backfill";
@@ -30,6 +31,7 @@ import { mountTerminal } from "./ui/terminal";
 import { mountLimits, setupTechMode } from "./ui/tech";
 import { mountTimeline } from "./ui/timeline";
 import { mountVerify, pollProvenance } from "./ui/verify";
+import { mountFrames } from "./tui/frames";
 import { type RateContext, blockedReason, explainRateLimit } from "./ui/scenarios";
 
 const HIDDEN_DISCONNECT_MS = 60_000;
@@ -76,11 +78,32 @@ function degradeToOneClick(): void {
   );
 }
 
+/** The boxes framed in ASCII mode: the panels and cards, as their modules draw them. */
+const FRAMED = [
+  "#diagram", "#terminal", ".tour", ".scenario", "#limits-panel", "#console", "#timeline",
+  ".corr-scenario", ".corr-board", "#correlation-metrics > div", "#correlation-health", ".corr-rules",
+  "#defence-map", ".evcard", "#ticker", ".evdetail", "#posture-panel", "#verify-panel",
+].join(", ");
+/** Their frames' titles, for the boxes the modules make (the page's own carry data-title). */
+const FRAME_TITLES: Record<string, string> = {
+  ".tour": "the tour", ".scenario": "one click", ".corr-scenario": "siem scenario", ".corr-board": "incidents",
+  "#correlation-metrics > div": "soc metrics", "#correlation-health": "siem health", ".corr-rules": "sigma rules",
+  ".evcard": "latest run", ".evdetail": "the record",
+};
+
 function main(): void {
   document.documentElement.classList.add("js");
   if (prefersReducedMotion()) document.documentElement.classList.add("reduced-motion");
   setupThemeToggle();
-  setupAscii("Self-defending cluster");
+  // ASCII mode here is a TUI on one character grid (src/tui/cluster.css): the name is the h1, set
+  // large, no banner; the field behind the page is the stylesheet's; the hero's drawing is framed by
+  // the grid, and the panels, drawn and redrawn by their modules, keep frames of their own (tui/frames.ts).
+  setupAscii("", {
+    cell: CELL,
+    background: false,
+    grid: "#diagram",
+    extras: () => mountFrames(FRAMED, FRAME_TITLES),
+  });
   // The DevTools greeting the site's other pages print too, with this image's commit (/build.json).
   sayHello({ repo: "self-defending-portfolio", buildInfo: "/build.json" });
   // The sticky header's height (the mock banner included), for what sticks below it (the tour panel).

@@ -38,3 +38,8 @@ html[data-mock="true"] {
     scroll-padding-top: 8.5rem;
   }
 }
+
+/* ASCII mode on the grid (src/tui/cluster.css): the banner one row of the header, in the measure. */
+html.ascii .site-header .mock-banner__more { display: none; }
+html.ascii .site-header .mock-banner { margin: 0; width: calc(var(--cols) * var(--cw)); max-width: 100%; padding: 0; margin-left: calc(var(--left) * var(--cw)); border: 0; background: none; color: var(--detect); font-size: var(--cell); line-height: var(--row); text-align: left; }
+html.ascii .site-header .mock-banner * { font-size: var(--cell); line-height: var(--row); }
