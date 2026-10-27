@@ -116,6 +116,8 @@ interface View { svg: SVGSVGElement; pre: HTMLPreElement;
   /** The animations under way, to pause while the drawing is off screen or the tab hidden. */
   anims: Set<Animation>;
   d: Drawing; dirty: boolean; onScreen: boolean; mo: MutationObserver; io: IntersectionObserver;
+  /** The container's width, watched, and the last seen. */
+  ro: ResizeObserver | null; cw: number;
   /** The drawing the pre holds: rendered once per drawing. */
   shown?: Drawing;
   /** What the layer last showed, so it is rebuilt only on a change. */
@@ -253,7 +255,7 @@ function unmount(): void {
 
 /** A view's parts, taken away. */
 function drop(v: View): void {
-  v.mo.disconnect(); v.io.disconnect();
+  v.mo.disconnect(); v.io.disconnect(); v.ro?.disconnect();
   for (const a of v.anims) a.cancel();
   v.anims.clear();
   v.pre.parentElement?.remove(); v.tip.remove(); v.svg.classList.remove("ascii-src");
@@ -299,7 +301,14 @@ function scan(): void {
     const v: View = { svg, pre, layer, pk, lit: new Map(), anims: new Set(), d: fromSvg(svg, columns(svg, narrow)), dirty: false, onScreen: true, mo: new MutationObserver(() => { v.dirty = true; }),
       // Off screen nothing is sent and what is under way waits; back on screen it goes on.
       io: new IntersectionObserver((es) => { for (const e of es) { v.onScreen = e.isIntersecting; run(v, v.onScreen && !document.hidden); } }), litKey: "", wasLit: new Map(), wasState: new Map(), t: 0,
-      next: 0, route: null, hover: null, tip, tipFor: null, tipT: 0 };
+      next: 0, route: null, hover: null, tip, tipFor: null, tipT: 0, ro: null, cw: -1 };
+    // The container's width, watched: a drawing laid out while its container had no width (a shut
+    // drawer, a hidden tab) is laid out again when it gets one, or another.
+    const holder = svg.closest("figure") ?? svg.parentElement;
+    if (holder && typeof ResizeObserver === "function") {
+      v.ro = new ResizeObserver((es) => { const w = Math.round(es[es.length - 1].contentRect.width); if (v.cw >= 0 && w !== v.cw && w > 0) v.dirty = true; v.cw = w; });
+      v.ro.observe(holder);
+    }
     // Words and gauges change as a story plays: redraw the grid then (states are read every frame).
     v.mo.observe(svg, { subtree: true, characterData: true, childList: true, attributes: true, attributeFilter: ["data-on"] });
     v.io.observe(pre);

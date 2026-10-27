@@ -77,8 +77,9 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
   let sx = 0;
   for (const n of nodes) if (n.boxed) sx = Math.max(sx, (Math.min(26, Math.max(...n.lines.map((l) => [...l].length))) + 3) / n.w, ([...(n.lines[0] ?? "")].length + 3) / n.w);
   if (!sx) sx = 0.12;
+  // Two columns of margin are not scaled with the drawing: what is scaled must fit the rest.
   const cols = Math.ceil(vb[2] * sx) + 2;
-  if (cols > maxCols) sx *= maxCols / cols;
+  if (cols > maxCols) sx *= (maxCols - 2) / (cols - 2);
   const wrapped = new Map<NodeIn, string[]>();
   const titleRows = new Map<NodeIn, number>();
   let sy = 0;

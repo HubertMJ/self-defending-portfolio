@@ -133,6 +133,9 @@ export class Grid {
 
   /** Only a frame's overlay, for a layer over the drawn grid: the cells `over` names, on rows of
    * spaces (so the drawing itself, rendered once, is not rebuilt every frame). */
+  /** The layer over the drawing: only the cells in `over`, one span per run of neighbouring cells of
+   * one class (a lit box is a few spans, not one a cell: a drawing with every box lit held well over
+   * a thousand, and laying them out again each step of a story was a long task on a phone). */
   renderOver(layer: HTMLElement, over: Over): void {
     const frag = document.createDocumentFragment();
     const byRow = new Map<number, [number, string, string][]>();
@@ -147,12 +150,15 @@ export class Grid {
       const row = byRow.get(r)?.sort((a, b) => a[0] - b[0]);
       if (row) {
         let x = 0;
-        for (const [c, ch, k] of row) {
+        for (let i = 0; i < row.length; i++) {
+          const [c, , k] = row[i];
+          let run = row[i][1], end = c + 1;
+          while (i + 1 < row.length && row[i + 1][0] === end && row[i + 1][2] === k) { i++; run += row[i][1]; end++; }
           text += " ".repeat(c - x);
           if (text) frag.append(text);
           text = "";
-          const sp = document.createElement("span"); sp.className = k; sp.textContent = ch; frag.append(sp);
-          x = c + 1;
+          const sp = document.createElement("span"); sp.className = k; sp.textContent = run; frag.append(sp);
+          x = end;
         }
       }
       text += "\n";
