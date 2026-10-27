@@ -9,7 +9,8 @@
 @import "../ascii/tui.css";
 
 /* ---------- one grid for every panel ---------- */
-html.ascii #main *:not(h1, .ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-pk, svg, svg *) {
+/* (Of the specificity of #main and one element, under :where: any rule below naming a class outranks it.) */
+html.ascii #main :where(*:not(h1, .ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-pk, svg, svg *)) {
   font-size: var(--cell); line-height: var(--row); letter-spacing: 0; border-width: 0; border-radius: 0; box-shadow: none; text-shadow: none;
   margin-top: 0; margin-bottom: 0; padding: 0; min-height: 0; transition: none; }
 /* Inside a box, no box of its own: the frame says where it is, the words and their colours the rest. */
@@ -140,3 +141,25 @@ html.ascii #diagram svg *, html.ascii .conn__dot { animation: none !important; }
 /* And its pause, which ui/diagram.ts sets as the figure leaves the screen, is not a change of style that
  * every element under the figure (the SVG's and the drawing's two thousand) must be restyled for. */
 html.ascii #main .dg-wrap { --amb-state: paused; }
+
+/* ---------- grids of tiles, on the cell ---------- */
+/* Inside a box of the measure (92 columns within its frame) a grid's tracks are whole cells: 3 of 28
+ * or 4 of 20 with 4 between, 2 of 44; on a phone, one. Lists of words run on a line, two apart. */
+html.ascii #main :is(.tiles, .defmap__layers, .corr-metrics, .vimages, .stages, .limits) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(4 * var(--cw)); }
+@media (min-width: 800px) {
+  html.ascii #main :is(.tiles, .defmap__layers, .stages) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.ascii #main :is(.corr-metrics, .limits) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.ascii #main .vimages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html.ascii #main :is(.deflayer__controls, .idchips) { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+html.ascii #main .deflayer > * + * { margin-top: var(--row); }
+
+/* ---------- tables ---------- */
+html.ascii #main table { border-collapse: collapse; border-spacing: 0; }
+/* A cell breaks between words (break-word, not the page's anywhere, which would let a column shrink to a letter). */
+html.ascii #main :is(th, td) { padding: 0 0 0 calc(2 * var(--cw)); vertical-align: top; overflow-wrap: break-word; }
+html.ascii #main :is(th, td):first-child { padding-left: 0; }
+html.ascii #main thead th { color: var(--text-faint); font-weight: 400; text-transform: uppercase; }
+html.ascii #main caption { text-align: left; font-weight: 700; padding-bottom: var(--row); }
+html.ascii #main .data-table { width: 100%; }
+html.ascii #main .table-scroll > table { width: max-content; min-width: 100%; }
