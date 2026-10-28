@@ -56,6 +56,50 @@ html.ascii #main .hero__copy > * + * { margin-top: var(--row); }
 html.ascii #main .hero__actions { display: flex; flex-wrap: wrap; gap: var(--row) calc(2 * var(--cw)); }
 html.ascii #main .hero__numbers { margin-top: var(--row); }
 
+/* ---------- the cluster, live (tui/map.ts) ---------- */
+/* Beside the words on a wide screen, at column 74 of the measure, as tall as the map with its
+ * caption; the words sit at its vertical middle, kept to their 72 columns. Under them on a laptop;
+ * not on a phone. The map is one <pre> a colour over the same cells; under it the caption (the
+ * phases' words, the first a link to the terminal, the pause control at the row's end). The sizes
+ * come from the script, in cells. */
+html.ascii #main .hero__statement.ascii-map-side { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--map-rows, 0) * var(--row)); }
+html.ascii #main .ascii-map-side :is(.hero__copy, .hero__numbers) { max-width: calc(72 * var(--cw)); }
+html.ascii #main .ascii-map { position: relative; width: var(--map-w); margin-top: var(--row); user-select: none; -webkit-user-select: none; }
+html.ascii #main .ascii-map--side { position: absolute; top: 0; left: calc(74 * var(--cw)); margin: 0; }
+html.ascii #main .ascii-map[hidden] { display: none; }
+html.ascii #main .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; }
+html.ascii #main .ascii-map--still .ascii-map__scene { cursor: default; }
+html.ascii #main .ascii-map__l { position: absolute; left: 0; top: 0; margin: 0; white-space: pre; pointer-events: none; }
+html.ascii #main .ascii-map__fill { color: #2f3b33; }
+html.ascii #main .ascii-map__far { color: #3f4d43; }
+html.ascii #main .ascii-map__wire { color: #56675b; }
+html.ascii #main .ascii-map__label { color: var(--text-muted); }
+html.ascii #main .ascii-map__gw { color: #3f7f8c; }
+html.ascii #main .ascii-map__gwlit { color: var(--role-entry); font-weight: 700; }
+html.ascii #main .ascii-map__pod { color: var(--accent); }
+html.ascii #main .ascii-map__falco { color: #8a6d33; }
+html.ascii #main .ascii-map__detect { color: var(--detect); font-weight: 700; }
+html.ascii #main .ascii-map__talon { color: #3f7a4a; }
+html.ascii #main .ascii-map__respond { color: #b5f0bf; font-weight: 700; }
+html.ascii #main .ascii-map__attack { color: var(--attack); font-weight: 700; }
+html.ascii #main .ascii-map__threat { color: #a8463e; }
+html.ascii #main .ascii-map__dead { color: #4a524c; }
+html.ascii #main .ascii-map__entry { color: var(--role-entry); font-weight: 700; }
+html.ascii #main .ascii-map__log { color: var(--text-muted); }
+html.ascii #main .ascii-map__logdim { color: var(--text-faint); }
+/* The caption: a row of the phases, the first the link; the pause control at its end. */
+html.ascii #main .ascii-map__cap { display: flex; margin: 0; padding-left: calc(2 * var(--cw)); color: var(--text-faint); white-space: pre; overflow: hidden; }
+html.ascii #main .ascii-map__cap .on { font-weight: 700; }
+html.ascii #main .ascii-map__cap--real :is(.ascii-map__gap, .ascii-map__cap-1, .ascii-map__cap-2, .ascii-map__cap-3) { display: none; }
+html.ascii #main .ascii-map__cap .ascii-map__cap-0 { color: var(--accent); }
+html.ascii #main .ascii-map__cap .ascii-map__cap-0.on { color: var(--attack); }
+html.ascii #main .ascii-map__cap .ascii-map__cap-1.on { color: var(--detect); }
+html.ascii #main .ascii-map__cap :is(.ascii-map__cap-2, .ascii-map__cap-3).on { color: var(--respond); }
+html.ascii #main .ascii-map__pause { margin: 0 0 0 auto; padding: 0; border: 0; background: none; color: var(--text-faint); cursor: pointer; }
+html.ascii #main .ascii-map__pause::before { content: "["; } html.ascii #main .ascii-map__pause::after { content: "]"; }
+html.ascii #main .ascii-map__pause:hover, html.ascii #main .ascii-map__pause:focus-visible { color: var(--accent-ink); background: var(--accent); outline: none; }
+html.ascii #main .ascii-map__pause[hidden] { display: none; }
+
 /* The architecture drawing breaks out of the measure so the wide drawing has its columns on a
  * desktop: as wide as the figure's columns, centred on the measure's axis; in the measure where the
  * tall drawing shows. */

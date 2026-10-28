@@ -32,6 +32,7 @@ import { mountLimits, setupTechMode } from "./ui/tech";
 import { mountTimeline } from "./ui/timeline";
 import { mountVerify, pollProvenance } from "./ui/verify";
 import { mountFrames } from "./tui/frames";
+import { mountMap } from "./tui/map";
 import { type RateContext, blockedReason, explainRateLimit } from "./ui/scenarios";
 
 const HIDDEN_DISCONNECT_MS = 60_000;
@@ -97,12 +98,17 @@ function main(): void {
   setupThemeToggle();
   // ASCII mode here is a TUI on one character grid (src/tui/cluster.css): the name is the h1, set
   // large, no banner; the field behind the page is the stylesheet's; the hero's drawing is framed by
-  // the grid, and the panels, drawn and redrawn by their modules, keep frames of their own (tui/frames.ts).
+  // the grid, and the panels, drawn and redrawn by their modules, keep frames of their own (tui/frames.ts);
+  // beside the name, the cluster as a live map that plays an attack round (tui/map.ts).
   setupAscii("", {
     cell: CELL,
     background: false,
     grid: "#diagram",
-    extras: () => mountFrames(FRAMED, FRAME_TITLES),
+    extras: (still) => {
+      const frames = mountFrames(FRAMED, FRAME_TITLES);
+      const map = mountMap(document.querySelector<HTMLElement>(".hero__statement")!, still);
+      return () => { map(); frames(); };
+    },
   });
   // The DevTools greeting the site's other pages print too, with this image's commit (/build.json).
   sayHello({ repo: "self-defending-portfolio", buildInfo: "/build.json" });
