@@ -67,7 +67,7 @@ html.ascii #main .ascii-map-side :is(.hero__copy, .hero__numbers) { max-width: c
 html.ascii #main .ascii-map { position: relative; width: var(--map-w); margin-top: var(--row); user-select: none; -webkit-user-select: none; }
 html.ascii #main .ascii-map--side { position: absolute; top: 0; left: calc(74 * var(--cw)); margin: 0; }
 html.ascii #main .ascii-map[hidden] { display: none; }
-html.ascii #main .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; }
+html.ascii #main .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; will-change: transform; }
 html.ascii #main .ascii-map--still .ascii-map__scene { cursor: default; }
 html.ascii #main .ascii-map__l { position: absolute; left: 0; top: 0; margin: 0; white-space: pre; pointer-events: none; }
 html.ascii #main .ascii-map__fill { color: #2f3b33; }

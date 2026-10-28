@@ -236,7 +236,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
   }
 
   // ---------- the state ----------
-  let t0 = performance.now(), last = -1, raf = 0, on = !still, seen = true, held = false, heldAt = 0, over = false;
+  let t0 = performance.now(), last = -1, raf = 0, on = !still, seen = false, held = false, heldAt = 0, over = false;
   let round: Round | null = null, pending = false, nextRound = 2.5, real = 0, phaseShown = -2;
   // The SIEM's lines as the last round left them (or the idle one), and whether they are dimmed.
   let logLines: string[] = [], logDim = false;
@@ -420,6 +420,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
     raf = requestAnimationFrame(tick);
   }
   const run = (): void => { if (!raf && on && seen && !held && !document.hidden) raf = requestAnimationFrame(tick); };
+  // Not drawn until the observer has found it on screen (never, hidden on a phone).
   const io = new IntersectionObserver((es) => { seen = es.some((e) => e.isIntersecting); if (seen) run(); });
   io.observe(el);
   const onVisible = (): void => { if (!document.hidden) run(); };
