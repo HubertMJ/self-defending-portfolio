@@ -20,8 +20,19 @@ let cell = CELL_PX, width = 0;
  * measured again once the font is in, in case a phone scaled the text (iOS, kept from it by
  * text-size-adjust); then only when the width changes (a phone's address bar changes the height
  * alone as the page scrolls). */
+/** The width the grid is laid out for: the document's, but never wider than the device's screen in
+ * its current orientation. iOS Safari widens the layout viewport to fit content that overflows at
+ * first layout, and a grid measured from that wider viewport keeps it wide (two columns of cards and
+ * small text on a phone); the screen's own width breaks that loop. A desktop's screen is never
+ * narrower than its window, so there the document's width stands. */
+export function gridWidth(): number {
+  const doc = document.documentElement.clientWidth;
+  const sw = typeof screen === "undefined" ? 0 : matchMedia("(orientation: landscape)").matches ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  return sw > 0 ? Math.min(doc, sw) : doc;
+}
+
 export function columns(): void {
-  width = document.documentElement.clientWidth;
+  width = gridWidth();
   const total = Math.floor(width / cell);
   const cols = Math.max(20, Math.min(MEASURE, total - 4)), fig = Math.max(20, Math.min(FIGURE, total - 4));
   const st = document.documentElement.style;
@@ -85,7 +96,7 @@ export function mountGrid(boxes: string): () => void {
   columns();
   let gone = false;
   void fontReady().then(() => { if (!gone) requestAnimationFrame(() => { if (!gone) measure(); }); });
-  const onResize = (): void => { if (document.documentElement.clientWidth !== width) columns(); };
+  const onResize = (): void => { if (gridWidth() !== width) columns(); };
   addEventListener("resize", onResize);
   const frames = [...document.querySelectorAll<HTMLElement>(boxes)].map(frame);
   return () => {
