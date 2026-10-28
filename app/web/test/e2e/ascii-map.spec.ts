@@ -222,10 +222,14 @@ async function cost(page: Page, touch: boolean) {
   });
   await page.waitForTimeout(2000);
   if (touch) {
+    // Through the page by wheel, then back up by touch, as a thumb does, from where the wheel left
+    // it: the page's own phone test's scroll (ascii-cluster.spec.ts), so the two measure the same.
+    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0; y < total; y += 240) { await page.mouse.wheel(0, 240); await page.waitForTimeout(16); }
     const cdp = await page.context().newCDPSession(page);
     for (let k = 0; k < 4; k++) {
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 600 }] });
-      for (let i = 1; i <= 16; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y: 600 - i * 24 }] }); await page.waitForTimeout(8); }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 300 }] });
+      for (let i = 1; i <= 16; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y: 300 + i * 24 }] }); await page.waitForTimeout(8); }
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await page.waitForTimeout(200);
     }
@@ -254,12 +258,15 @@ test("a frame costs little on a desktop at 1920x1080, through a round and a scro
 });
 
 test("on a slow phone (Pixel 7, CPU 4x) the map is not drawn and scrolling by touch has no long task @mobile", async ({ page, browserName }) => {
+  test.setTimeout(90_000);
   test.skip(test.info().project.name !== "phone" || browserName !== "chromium", "the phone profile; CPU throttling and touch input are CDP");
+  // Throttled once the page is in, as the page's own phone test is (ascii-cluster.spec.ts): what is
+  // measured is the scroll, not the load.
+  await page.goto(URL);
+  await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare edge");
+  await page.waitForTimeout(1200);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  await page.goto(URL);
-  await page.waitForFunction(() => document.documentElement.classList.contains("ascii"));
-  await page.waitForTimeout(800);
   const p = await cost(page, true);
   console.log(`map phone x4: average frame ${p.avg.toFixed(1)} ms over ${p.frames} frames, map frames ${p.map}, long tasks ${JSON.stringify(p.long)}`);
   expect(await page.locator(".ascii-map").isHidden(), "no map on a phone").toBe(true);
