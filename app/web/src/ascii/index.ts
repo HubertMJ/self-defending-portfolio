@@ -76,13 +76,16 @@ export const bigText = (s: string, slim = false): string[] => {
 /** The largest font size, at most `max` px, at which the pre's drawn text fits its container. Measured
  * on the drawing itself, not assumed: some platforms round each glyph's advance to whole pixels. */
 const fitted = new WeakMap<HTMLElement, string>();
-function fit(pre: HTMLElement, cols: number, max: number, styled: HTMLElement = pre): void {
+/** The viewport's width, kept as it changes (setupAscii): reading innerWidth lays the page out first,
+ * and a fit comes right after a drawing is rendered, so each read was a layout of its own. */
+let vw = 0;
+function fit(pre: HTMLElement, cols: number, max: number, styled: HTMLElement = pre): boolean {
   // On a page laid out on a grid, every drawn character is one cell: the cell's font, whatever was asked.
   if (cellFont) max = cellFont;
   // Nothing measured (a layout flush every frame would be) unless the window's width, the columns,
   // the size asked or the font changed since the last fit.
-  const key = `${innerWidth}:${cols}:${max}:${document.fonts?.check("12px LabMono") ?? true}`;
-  if (fitted.get(pre) === key) return;
+  const key = `${vw || innerWidth}:${cols}:${max}:${document.fonts?.check("12px LabMono") ?? true}`;
+  if (fitted.get(pre) === key) return false;
   const avail = contentWidth(styled.parentElement);
   const fits = (size: number): boolean => {
     styled.style.setProperty("--fs", `${size.toFixed(2)}px`);
@@ -96,6 +99,7 @@ function fit(pre: HTMLElement, cols: number, max: number, styled: HTMLElement = 
     fits(fs);
   }
   fitted.set(pre, key);
+  return true;
 }
 
 /** The width a child of `el` can take: its box less its padding. */
@@ -118,6 +122,9 @@ interface View { svg: SVGSVGElement; pre: HTMLPreElement;
   d: Drawing; dirty: boolean; onScreen: boolean; mo: MutationObserver; io: IntersectionObserver;
   /** The container's width, watched, and the last seen. */
   ro: ResizeObserver | null; cw: number;
+  /** The cell's size in px, measured once and again only when the drawing is sized anew: every
+   * packet and flash reading it afresh, after the DOM had changed, was a layout each. */
+  cell: [number, number] | null;
   /** The drawing the pre holds: rendered once per drawing. */
   shown?: Drawing;
   /** What the layer last showed, so it is rebuilt only on a change. */
@@ -301,7 +308,7 @@ function scan(): void {
     const v: View = { svg, pre, layer, pk, lit: new Map(), anims: new Set(), d: fromSvg(svg, columns(svg, narrow)), dirty: false, onScreen: true, mo: new MutationObserver(() => { v.dirty = true; }),
       // Off screen nothing is sent and what is under way waits; back on screen it goes on.
       io: new IntersectionObserver((es) => { for (const e of es) { v.onScreen = e.isIntersecting; run(v, v.onScreen && !document.hidden); } }), litKey: "", wasLit: new Map(), wasState: new Map(), t: 0,
-      next: 0, route: null, hover: null, tip, tipFor: null, tipT: 0, ro: null, cw: -1 };
+      next: 0, route: null, hover: null, tip, tipFor: null, tipT: 0, ro: null, cw: -1, cell: null };
     // The container's width, watched: a drawing laid out while its container had no width (a shut
     // drawer, a hidden tab) is laid out again when it gets one, or another.
     const holder = svg.closest("figure") ?? svg.parentElement;
@@ -362,7 +369,7 @@ function frame(v: View, still: boolean): void {
   if (!shown) { if (!v.tip.hidden) v.tip.hidden = true; return; }
   // Off screen: no drawing, but keep its size right (the font arriving, a resize), so nothing jumps
   // when it scrolls in.
-  if (!v.onScreen && v.t > 0) { fit(v.pre, v.d.g.w, 14, v.pre.parentElement ?? v.pre); if (!v.tip.hidden) v.tip.hidden = true; return; }
+  if (!v.onScreen && v.t > 0) { if (fit(v.pre, v.d.g.w, 14, v.pre.parentElement ?? v.pre)) v.cell = null; if (!v.tip.hidden) v.tip.hidden = true; return; }
   if (v.dirty) {
     v.d = fromSvg(v.svg, columns(v.svg, /narrow/.test(v.pre.className)));
     v.dirty = false;
@@ -419,7 +426,7 @@ function frame(v: View, still: boolean): void {
   // The drawing is rendered once per drawing.
   if (v.shown !== v.d) { g.render(v.pre); v.shown = v.d; }
   // Sized to the column it sits in: as large as 14px allows, never wider than its container.
-  fit(v.pre, g.w, 14, v.pre.parentElement ?? v.pre);
+  if (fit(v.pre, g.w, 14, v.pre.parentElement ?? v.pre)) v.cell = null;
   // The drawing's own traffic, so it keeps moving between runs: a journey from an entry to a
   // destination, the next setting out when the last is two thirds of the way (a little later, at
   // random), the first the moment the drawing is on screen (rendered and sized, above, so its cells
@@ -432,10 +439,15 @@ function frame(v: View, still: boolean): void {
   v.t++;
 }
 
-/** The cell's size in the drawing, in px, from the drawing itself. */
+/** The cell's size in the drawing, in px, from the drawing itself (the one the pre holds: a new grid
+ * of the drawing has the same cells). */
 function cellOf(v: View): [number, number] {
+  if (v.cell) return v.cell;
   const r = v.pre.getBoundingClientRect();
-  return [r.width / v.d.g.w, r.height / v.d.g.rows];
+  const { g } = v.shown ?? v.d;
+  const cell: [number, number] = [r.width / g.w, r.height / g.rows];
+  if (r.width > 0) v.cell = cell;
+  return cell;
 }
 
 /** A way through the drawing: from a box nothing points at (an entry), along one outgoing line after
@@ -650,6 +662,8 @@ export function setupAscii(title: string, opts: { cell?: number; grid?: string; 
   gridBoxes = opts.grid ?? null;
   wantField = opts.background ?? true;
   extras = opts.extras ?? null;
+  vw = innerWidth;
+  addEventListener("resize", () => { vw = innerWidth; });
   let typed = "";
   addEventListener("keydown", (e) => {
     const t = e.target as HTMLElement | null;
