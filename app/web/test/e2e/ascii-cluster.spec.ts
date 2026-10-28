@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { audit, scrollThrough, watch } from "./ascii-audit";
 
 // The cluster page in ASCII mode (src/tui/cluster.css, src/tui/frames.ts, src/ascii): a TUI on one
 // exact character grid, as the landing page is. Layout: at phone and desktop widths nothing overflows
@@ -213,6 +214,28 @@ test("the terminal takes typing, answers, scrolls its own pane and keeps its fra
   // The input is on the grid: one row, its words at the cell's advance.
   expect(await input.evaluate((e) => e.getBoundingClientRect().height)).toBe(16);
   expect(await straight(page)).toEqual([]);
+});
+
+// The site's audit (ascii-audit.ts) at 390 on the phone and 1920 on the desktop: frames closed, text in
+// its box, the eyebrows whole, no drawing empty, no overflow, no console error; again once the
+// terminal has taken a command in the mock.
+test("the audit: frames closed, text in its box, eyebrows whole, no empty drawing, no overflow, no console error, at 390 and 1920", async ({ page }) => {
+  const name = test.info().project.name;
+  test.skip(name !== "phone" && name !== "desktop", "the phone and the desktop profile");
+  const errors = watch(page);
+  await page.setViewportSize(name === "phone" ? { width: 390, height: 844 } : { width: 1920, height: 1080 });
+  await open(page);
+  await scrollThrough(page);
+  expect(await audit(page)).toEqual([]);
+  const term = page.locator("#terminal");
+  await term.getByRole("button", { name: /Open the terminal/ }).click();
+  const input = term.locator("#term-input");
+  await input.fill("id");
+  await input.press("Enter");
+  await expect(term.locator(".term__out")).toContainText("uid=10001");
+  await page.waitForTimeout(400);
+  expect(await audit(page), "with the terminal open").toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 // The normal look is untouched when the mode is off, and the grid goes with the mode, by typing and by five taps on the title.
