@@ -2,7 +2,8 @@
  * from the mock-ups (src/mock, a). One mono font at the size whose advance is 8 px (LabMono's advance
  * is 1233/2048 em), 16 px lines; every width in px of the cell, every height and gap in rows, so
  * everything lands on a cell. Box-drawing frames round the boxes a page names (src/ascii/tui.ts
- * draws them to each box's measured size), a 96-column measure on a desktop, no glow, no scanlines,
+ * draws them to each box's measured size), one 120-column column on a desktop with the words' 96 at
+ * its left edge, no glow, no scanlines,
  * no decoration that is not a character. Nothing here applies when the mode is off: the normal look
  * is styles.css's alone. Imported first by each page's own grid stylesheet (the landing page's
  * src/terminal/terminal.css), which is linked after styles.css, so a rule here outranks one there of
@@ -12,10 +13,11 @@
 html.ascii:root, html.ascii:root[data-theme] {
   --cell: 13.2879px;
   --row: 16px; /* the line: every height and gap is a whole number of these (not the lh unit, which a phone browser of 2022 does not have, and then drops the whole declaration) */
-  /* The columns the viewport holds less two of gutter each side, and the whole-cell offsets that
-   * centre the measure and the figure on one axis: set by tui.ts before first paint from the
-   * viewport's width and the cell; these are the narrowest phone's, should the script not run. */
-  --cols: 40; --left: 2; --fig: 40; --fig-left: 2;
+  /* The column (120, or what the viewport holds less two of gutter each side), the measure in it,
+   * the whole-cell offset that centres the column, and the app's figure centred on the same axis:
+   * set by tui.ts before first paint from the viewport's width and the cell; these are the narrowest
+   * phone's, should the script not run. */
+  --col: 40; --cols: 40; --left: 2; --fig: 40; --fig-left: 2;
   --cw: 8px; /* the cell's width: every width is a multiple of it in px, not ch, which WebKit rounds short of the glyph */
   --frame: #3a463e;
   font-size: var(--cell); line-height: var(--row); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip;
@@ -36,10 +38,11 @@ html.ascii a:hover, html.ascii a:focus-visible { background: var(--accent); colo
 html.ascii strong { color: var(--accent); font-weight: 700; }
 html.ascii .skip-link { left: calc(2 * var(--cw)); }
 
-/* One grid, one origin: the measure (96 columns, or what a narrow screen holds less two of gutter
- * each side) at the whole-cell offset that centres it; the figure likewise, wider, on the same axis.
- * A frame drawn to a box is then exactly as wide as the box, and every column of the page is a
- * column of the grid. */
+/* One grid, one origin, one column: the column (120 cells, or what a narrow screen holds less two
+ * of gutter each side) at the whole-cell offset that centres it, the words' measure (96 at most) at
+ * its left edge; the header, the hero and every figure take the column's whole width, so they all
+ * share its two edges. A frame drawn to a box is then exactly as wide as the box, and every column
+ * of the page is a column of the grid. */
 html.ascii .wrap { width: calc(var(--cols) * var(--cw)); max-width: 100%; margin: 0 0 0 calc(var(--left) * var(--cw)); padding: 0; }
 
 /* ---------- the field behind the page ---------- */
@@ -61,7 +64,7 @@ html.ascii.ascii-held body::before, html.ascii.ascii-held body::after { animatio
 
 /* ---------- the header: one row, two on a phone ---------- */
 html.ascii .site-header { position: sticky; top: 0; z-index: 10; background: var(--bg); border: 0; backdrop-filter: none; }
-html.ascii .site-header__inner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 calc(2 * var(--cw)); min-height: 0; padding-block: var(--row); }
+html.ascii .site-header__inner { width: calc(var(--col) * var(--cw)); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 calc(2 * var(--cw)); min-height: 0; padding-block: var(--row); }
 html.ascii .site-header::after { content: ""; display: block; height: var(--row); background: repeating-linear-gradient(90deg, var(--frame) 0 5px, transparent 5px 8px) center / 100% 1px no-repeat var(--bg); }
 /* The header stands in front: a section reached by a link stops under it, not behind it. */
 html.ascii [id] { scroll-margin-top: calc(4 * var(--row)); }
@@ -75,7 +78,9 @@ html.ascii .site-nav a:hover, html.ascii .site-nav a:focus-visible { color: var(
 html.ascii .site-header__tools { display: none; }
 
 /* ---------- the hero, the eyebrows, the title ---------- */
-html.ascii .hero { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); background: none; border: 0; }
+/* No gap of its own under it: the hero's last row (its log's, where it has a picture) and the first
+ * section's top padding are the space between them. */
+html.ascii .hero { padding-block: calc(2 * var(--row)) 0; background: none; border: 0; }
 /* The eyebrow as a titled line, ┌─[ TITLE ]──, whole at every width: a long one (on a phone) wraps
  * under its own first letter, and the closing bracket stays with the last word. */
 html.ascii .eyebrow { font-weight: 400; color: var(--detect); text-transform: uppercase; letter-spacing: 0; margin: 0 0 var(--row);
@@ -84,7 +89,8 @@ html.ascii .eyebrow::before, html.ascii .eyebrow::after { text-transform: none; 
 html.ascii .eyebrow::after { content: "\00a0]──"; }
 /* The name: large mono text, three cells tall (two on a phone), still on the grid: its advance is
  * three cells wide and its line three tall. */
-html.ascii h1 { font-size: calc(var(--cell) * 3); line-height: calc(3 * var(--row)); font-weight: 700; letter-spacing: 0; color: var(--accent); margin: 0 0 var(--row); }
+/* Balanced, so a title that wraps never leaves one word alone on its last line. */
+html.ascii h1 { font-size: calc(var(--cell) * 3); line-height: calc(3 * var(--row)); font-weight: 700; letter-spacing: 0; color: var(--accent); margin: 0 0 var(--row); text-wrap: balance; }
 html.ascii h1::before { content: none; }
 @media (max-width: 760px) { html.ascii h1 { font-size: calc(var(--cell) * 2); line-height: calc(2 * var(--row)); } }
 

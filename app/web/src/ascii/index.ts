@@ -113,7 +113,7 @@ function contentWidth(el: Element | null): number {
 interface View { svg: SVGSVGElement; pre: HTMLPreElement;
   /** The layer over the drawing with what stays lit (a box in a state, the focused one, a hot line): rebuilt when that changes, not each tick. */
   layer: HTMLPreElement;
-  /** The packets' layer: a packet is five cells, each a span the compositor moves along its line (Web Animations, transform and opacity only). */
+  /** The packets' layer: a packet is four cells, each a span the compositor moves along its line (Web Animations, transform and opacity only). */
   pk: HTMLDivElement;
   /** A lit box's flash, one pre per box over its cells, made when first needed, faded by the compositor. */
   lit: Map<string, HTMLPreElement>;
@@ -385,9 +385,9 @@ function frame(v: View, still: boolean): void {
   // Under reduced motion nothing rides: one whole route stays lit instead, the way to the page the
   // visitor is on (or the longest there is), its lines hot and its boxes on.
   if (still && !v.route) v.route = routeTo(v.d, [...nodes].find(([, el]) => el.getAttribute("aria-current") === "page")?.[0] ?? null);
-  // What stays lit: a box in a state (the lab's story), the focused box, a hot line; its frame and a
-  // fill of faint dots, so the lit node is the denser one. Its words are never touched. Rebuilt only
-  // when it changes.
+  // What stays lit: a box in a state (the lab's story), the focused box, a hot line; a box's frame
+  // doubled (╔═╗) in its full colour, on its own cells. Its inside and its words are never touched (a
+  // fill of dots there ran through the spaces between the words too). Rebuilt only when it changes.
   const lit: [string, string, boolean][] = [];
   for (const b of g.boxes.values()) {
     const el = nodes.get(b.id);
@@ -418,8 +418,7 @@ function frame(v: View, still: boolean): void {
     for (const [id, k, focused] of lit) {
       const b = g.boxes.get(id)!;
       const cls = focused ? "focus" : "on";
-      for (const [r, c] of b.cells) over.set(r * g.w + c, [null, `${cls} ${k}`]);
-      for (let r = b.r + 1; r < b.r + b.h - 1; r++) for (let c = b.c + 1; c < b.c + b.w - 1; c++) if (g.get(r, c) === " " && !over.has(r * g.w + c)) over.set(r * g.w + c, ["·", `fill ${cls} ${k}`]);
+      for (const [r, c] of b.cells) over.set(r * g.w + c, [DOUBLE[g.get(r, c)] ?? null, `${cls} ${k}`]);
     }
     g.renderOver(v.layer, over);
   }
@@ -494,13 +493,13 @@ function journey(v: View): number {
   return at;
 }
 
-/** A packet, B's light built A's way: a cluster of shade, █▓▒░ with a trail of dots behind it, each cell
- * a span the compositor steps along the line's cells, a cell a tick (`step` cells for a story's
- * packet), brightness and density falling off behind the head, in the route's full colour. Shade
- * only, on the line's cells: the words of a box are never under it. At the arrowhead the box it
- * reaches flashes. `delay` ms before it sets out; returns how long it rides, in ms. */
-const TRAIL = ["█", "▓", "▒", "░", "•", "·"];
-const TRAIL_OPACITY = [1, 0.95, 0.8, 0.65, 0.5, 0.35];
+/** A packet: a dot riding the line with a short tail of smaller dots behind it (●••·), each cell a
+ * span the compositor steps along the line's cells, a cell a tick (`step` cells for a story's
+ * packet), fading behind the head, in the route's full colour. On the line's cells only: the words of
+ * a box are never under it. At the arrowhead the box it reaches flashes. `delay` ms before it sets
+ * out; returns how long it rides, in ms. */
+const TRAIL = ["●", "•", "•", "·"];
+const TRAIL_OPACITY = [1, 0.85, 0.6, 0.4];
 function send(v: View, e: Drawing["edges"][number], k: string, step: number, delay = 0): number {
   const cells = e.cells;
   const n = cells.length;
@@ -538,10 +537,9 @@ function send(v: View, e: Drawing["edges"][number], k: string, step: number, del
   return n * ms;
 }
 
-/** A box reached or lit: for a second and a half its frame doubles (╔═╗) in its full colour and its
- * inside fills with faint dots, fading out in steps; `strong` (the incident opening) inverts the
- * frame. One pre per box, over its cells, made once; its words are not in it, so they show through
- * untouched. */
+/** A box reached or lit: for a second and a half its frame doubles (╔═╗) in its full colour, fading
+ * out in steps; `strong` (the incident opening) inverts the frame. One pre per box, over its cells,
+ * made once; its inside is blank in it, so the words show through untouched. */
 const DOUBLE: Record<string, string> = { "┌": "╔", "┐": "╗", "└": "╚", "┘": "╝", "─": "═", "│": "║" };
 function flash(v: View, id: string, strong: boolean): void {
   const { g } = v.d;
@@ -560,10 +558,8 @@ function flash(v: View, id: string, strong: boolean): void {
     const edge = (r: number): string => { let s = ""; for (let c = b.c; c < b.c + b.w; c++) s += DOUBLE[g.get(r, c)] ?? g.get(r, c); return s; };
     span(`on ${b.k}`, `${edge(b.r)}\n`);
     for (let r = b.r + 1; r < b.r + b.h - 1; r++) {
-      let fill = "";
-      for (let c = b.c + 1; c < b.c + b.w - 1; c++) fill += g.get(r, c) === " " ? "·" : " ";
       span(`on ${b.k}`, DOUBLE[g.get(r, b.c)] ?? g.get(r, b.c));
-      span(`fill on ${b.k}`, fill);
+      frag.append(" ".repeat(b.w - 2));
       span(`on ${b.k}`, `${DOUBLE[g.get(r, b.c + b.w - 1)] ?? g.get(r, b.c + b.w - 1)}\n`);
     }
     span(`on ${b.k}`, edge(b.r + b.h - 1));

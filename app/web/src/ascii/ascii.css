@@ -79,14 +79,13 @@ html:not(.ascii) .ascii-dg-wrap { display: none; }
 .ascii-dg, .ascii-dg-fx { display: block; margin: 0; width: max-content; max-width: 100%; font: var(--fs, 10px)/1.17 "LabMono", monospace;
   font-variant-ligatures: none; font-kerning: none; white-space: pre; overflow: hidden; color: var(--text-faint); background: rgba(7 9 10 / 0.88); cursor: default; user-select: none; -webkit-user-select: none; }
 /* The layers over the drawing: the same cells, transparent but for their own. What stays lit (the
- * fx layer, rebuilt on a change); the packets (five cells each, spans the compositor steps along the
+ * fx layer, rebuilt on a change); the packets (four cells each, spans the compositor steps along the
  * line, transform and opacity only: no script while they move); a lit box's flash (a pre over its
  * cells, faded by the compositor). A packet's cell is opaque, so the line passes under it. */
 .ascii-dg-fx { position: absolute; inset: 0; width: auto; background: transparent; pointer-events: none; }
 .ascii-dg-pk { overflow: hidden; }
 .ascii-pk { position: absolute; top: 0; left: 0; display: block; opacity: 0; font-weight: 700; background: var(--bg, #07090a); will-change: transform, opacity; }
 .ascii-dg-lit { inset: auto; width: max-content; opacity: 0; font-weight: 700; will-change: opacity; }
-.ascii-dg-lit .fill { opacity: 0.6; }
 .ascii-dg-lit.inv .on:not(.fill) { color: #07090a; font-weight: 700; }
 .ascii-dg[hidden], .ascii-dg-fx[hidden] { display: none; }
 .ascii-dg-fx .z { color: #3a463e; }
@@ -125,7 +124,7 @@ html:not(.ascii) .ascii-dg-wrap { display: none; }
 .ascii-dg-lit.inv .on:not(.fill):is(.b-attack, .b-incident) { background: var(--attack); } .ascii-dg-lit.inv .on:not(.fill).b-detect { background: var(--detect); }
 .ascii-dg-lit.inv .on:not(.fill).b-entry { background: var(--role-entry); } .ascii-dg-lit.inv .on:not(.fill):is(.b-record, .b-respond) { background: var(--respond); }
 
-/* Light on the drawing, in the role's full colour: a packet's cells, a hot line, the frame and fill of
+/* Light on the drawing, in the role's full colour: a packet's cells, a hot line, the doubled frame of
  * a lit or focused box (the layers over the drawing, and a flash's pre). */
 .ascii-dg-fx :is(.pk, .hot, .on, .focus):is(.b-entry, .r-entry) { color: var(--role-entry); }
 .ascii-dg-fx :is(.pk, .hot, .on, .focus):is(.b-attack, .r-attack, .b-incident, .r-incident) { color: var(--attack); }

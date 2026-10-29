@@ -31,12 +31,17 @@ const role = (el: Element): string => {
 };
 
 /** Word-wrap one line to `w` characters, breaking at " · " or spaces; a word longer than the line
- * (a repository's name on a phone) breaks after a hyphen rather than being cut. */
+ * (a repository's name, a path on a phone) breaks after a hyphen or a slash rather than being cut. A
+ * " · " that does not fit at a line's end is the break itself: no line starts with it. */
 export function wrap(s: string, w: number): string[] {
   const out: string[] = [];
   let line = "";
-  for (const word of s.split(/(?<= · )|(?<= )|(?<=-)(?=\S)/)) {
-    if ([...(line + word).trimEnd()].length > w && line) { out.push(line.trimEnd()); line = ""; }
+  for (const word of s.split(/(?<= · )|(?<= )|(?<=-)(?=\S)|(?<=[^\s/]\/)(?=\S)/)) {
+    if ([...(line + word).trimEnd()].length > w && line) {
+      out.push(line.trimEnd());
+      line = "";
+      if (word.trim() === "·") continue;
+    }
     line += word;
   }
   if (line.trim()) out.push(line.trimEnd());
@@ -119,7 +124,12 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
       const r = [Y(y) - 1, Y(y) - 2].find((rr) => /^[┄╭]$/.test(g.get(rr, X(x)))) ?? Y(y);
       // A zone's name in capitals, as a terminal heading; a subtitle drawn as its own text stays as written.
       const isSub = /sub/.test(cls(t));
-      g.put(r, X(x), ` ${isSub ? main : main.toUpperCase()} `, isSub ? "z-s" : "z-t");
+      // A subtitle of its own wider than the room left to its zone's right edge (or the drawing's)
+      // wraps into the rows under it.
+      let end = g.w;
+      for (let c = X(x) + 1; c < g.w; c++) if (/^[┆╮╯]$/.test(g.get(r, c))) { end = c; break; }
+      if (isSub) wrap(main, Math.max(8, end - 2 - X(x))).forEach((l, i) => g.put(r + i, X(x), ` ${l} `, "z-s"));
+      else g.put(r, X(x), ` ${main.toUpperCase()} `, "z-t");
       if (sub) g.put(r, X(x) + [...main].length + 3, `${sub} `, "z-s");
     } else {
       const s = (t.textContent ?? "").trim();

@@ -8,14 +8,17 @@
 export const CELL = 13.2879;
 /** The cell's width and the row's height, in px, as the stylesheets lay them out. */
 export const CELL_PX = 8, ROW_PX = 16;
-/** The measure on a desktop, in columns; the figure may take more. */
-export const MEASURE = 96, FIGURE = 180;
+/** The column on a desktop, in cells: the header, the words, the hero and every figure share its
+ * edges; the measure, the words' width, inside it at its left edge; the figure, the vLLM mock-up's
+ * app alone, wider and centred on the same axis. */
+export const COLUMN = 120, MEASURE = 96, FIGURE = 180;
 
 let cell = CELL_PX, width = 0;
 
-/** The page's columns and where they start, for the stylesheet: the measure (96 columns, or what a
- * narrow screen holds less two of gutter each side) and the whole-cell offset that centres it; the
- * figure likewise, wider, centred on the same axis. From the document's width and the design's 8 px
+/** The page's columns and where they start, for the stylesheet: the column (120, or what a narrow
+ * screen holds less two of gutter each side) and the whole-cell offset that centres it; the measure
+ * (96 at most) at the column's left edge; the figure (the app's) likewise, wider, centred on the same
+ * axis. From the document's width and the design's 8 px
  * cell before first paint (the render-blocking script calls this when the page opens in the mode);
  * measured again once the font is in, in case a phone scaled the text (iOS, kept from it by
  * text-size-adjust); then only when the width changes (a phone's address bar changes the height
@@ -34,10 +37,11 @@ export function gridWidth(): number {
 export function columns(): void {
   width = gridWidth();
   const total = Math.floor(width / cell);
-  const cols = Math.max(20, Math.min(MEASURE, total - 4)), fig = Math.max(20, Math.min(FIGURE, total - 4));
+  const col = Math.max(20, Math.min(COLUMN, total - 4)), fig = Math.max(20, Math.min(FIGURE, total - 4));
   const st = document.documentElement.style;
-  st.setProperty("--cols", String(cols));
-  st.setProperty("--left", String(Math.max(0, Math.floor((total - cols) / 2))));
+  st.setProperty("--col", String(col));
+  st.setProperty("--cols", String(Math.min(MEASURE, col)));
+  st.setProperty("--left", String(Math.max(0, Math.floor((total - col) / 2))));
   st.setProperty("--fig", String(fig));
   st.setProperty("--fig-left", String(Math.max(0, Math.floor((total - fig) / 2))));
 }
@@ -103,6 +107,6 @@ export function mountGrid(boxes: string): () => void {
     gone = true;
     removeEventListener("resize", onResize);
     frames.forEach((off) => off());
-    for (const p of ["--cols", "--left", "--fig", "--fig-left"]) document.documentElement.style.removeProperty(p);
+    for (const p of ["--col", "--cols", "--left", "--fig", "--fig-left"]) document.documentElement.style.removeProperty(p);
   };
 }
