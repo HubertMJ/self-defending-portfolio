@@ -2893,7 +2893,7 @@ test("ASCII mode: a link turns it on, the diagram is drawn in characters, typing
   // ASCII mode keeps its own popups beside the boxes: the node panel is not shown.
   await expect(page.locator("#diagram .np-slot")).toBeHidden();
   const dg = page.locator("pre.ascii-dg:not([hidden])").first();
-  await expect(dg).toContainText("Cloudflare edge");
+  await expect(dg).toContainText("Cloudflare");
   await expect(dg).toContainText("Falco");
   // On the character grid (src/tui/cluster.css) the name is the title, set large: no banner over it.
   await expect(page.locator(".ascii-banner")).toHaveCount(0);

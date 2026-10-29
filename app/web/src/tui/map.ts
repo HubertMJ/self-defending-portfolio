@@ -138,13 +138,13 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
   function size(): void {
     const cs = getComputedStyle(document.documentElement);
     const total = Math.floor(gridWidth() / CELL_W);
-    const left = parseInt(cs.getPropertyValue("--left")) || 0, cols = parseInt(cs.getPropertyValue("--cols")) || 40;
-    // Beside the hero's words (74 columns with their gap) when at least 48 columns are left to the
-    // viewport's edge, eight of them kept clear: the wide map where 64 are, the narrow one otherwise.
-    // Under the words on a laptop, narrow; on a phone not at all (the words are the page there).
-    const room = total - left - 74 - 8;
-    side = room >= 48;
-    L = LAYOUTS[side && room >= 64 ? 0 : 1];
+    const cols = parseInt(cs.getPropertyValue("--cols")) || 40;
+    // Beside the hero's words from 1440 px (180 cells: the column's 120 and room either side of it),
+    // the wide map flush with the column's right edge, the words keeping to the rest less two of gap
+    // (cluster.css). Under the words on a laptop, narrow; on a phone not at all (the words are the
+    // page there).
+    side = total >= 180;
+    L = LAYOUTS[side ? 0 : 1];
     W = L.W; H = L.H;
     el.classList.toggle("ascii-map--side", side);
     host.classList.toggle("ascii-map-side", side);
@@ -152,6 +152,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
     el.style.setProperty("--map-w", `${W * CELL_W}px`);
     el.style.setProperty("--map-h", `${H * ROW_H}px`);
     host.style.setProperty("--map-rows", side ? String(H + 1) : "0");
+    host.style.setProperty("--map-cols", side ? String(W) : "0");
     round = null;
     packets.length = 0;
     build();
@@ -170,16 +171,14 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
     put(b.x, b.y, "┌", l); put(b.x + b.w - 1, b.y, "┐", l); put(b.x, b.y + b.h - 1, "└", l); put(b.x + b.w - 1, b.y + b.h - 1, "┘", l);
     if (title) [...` ${title} `].forEach((g, k) => put(b.x + 1 + k, b.y, g, g === " " ? l : LI.label));
   }
-  /** Writes `s` centred in a box's inside row `row`, the rest of the row (and the spaces between its
-   * words) dotted, as the architecture drawing's boxes are. */
+  /** Writes `s` centred in a box's inside row `row`, the rest of the row blank, as the architecture
+   * drawing's boxes are: a lit box is its frame lit, never its inside filled. */
   function say(b: Box, row: number, s: string, l: number): void {
     const r = b.y + 1 + row, inner = b.w - 2, cs = [...s];
-    for (let c = b.x + 1; c < b.x + b.w - 1; c++) put(c, r, "·", LI.fill);
+    for (let c = b.x + 1; c < b.x + b.w - 1; c++) put(c, r, " ", 0);
     const from = b.x + 1 + Math.floor((inner - cs.length) / 2);
     cs.forEach((g, k) => { if (g !== " ") put(from + k, r, g, l); });
   }
-  /** A box's dotted inside lit in the colour `l`. */
-  const glow = (b: Box, l: number): void => { for (let r = b.y + 1; r < b.y + b.h - 1; r++) for (let c = b.x + 1; c < b.x + b.w - 1; c++) { const i = at(c, r); if (ly[i] === LI.fill) ly[i] = l; } };
   const erase = (b: Box): void => { for (let r = b.y; r < b.y + b.h; r++) for (let c = b.x; c < b.x + b.w; c++) put(c, r, " ", 0); };
   const frameOf = (b: Box): number[] => { const out: number[] = []; for (let r = b.y; r < b.y + b.h; r++) for (let c = b.x; c < b.x + b.w; c++) if (r === b.y || r === b.y + b.h - 1 || c === b.x || c === b.x + b.w - 1) out.push(at(c, r)); return out; };
   /** A path's cells with their glyphs: a tee where it leaves its box, its runs and corners, the arrow. */
@@ -292,7 +291,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
           if (tail === 0) { ch[i] = p.head; ly[i] = p.layer; } else tint(i, p.layer);
         }
         // Through the gateway: its frame lit while the packet is in it.
-        if (p.cells[n] === -1) { for (const i of frameOf(B("gateway"))) ly[i] = LI.gwlit; glow(B("gateway"), LI.gw); }
+        if (p.cells[n] === -1) for (const i of frameOf(B("gateway"))) ly[i] = LI.gwlit;
       }
     }
 
@@ -300,20 +299,20 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
       const pod = B("pod");
       // Attack: the internet box an attacker, the packet in through the gateway to the pod; the way it
       // came stays dark red until the pod is gone.
-      if (rt < T.kill || summary) { say(B("internet"), 0, "attacker", LI.attack); for (const i of frameOf(B("internet"))) ly[i] = rt < T.hit ? LI.attack : LI.threat; glow(B("internet"), LI.threat); }
+      if (rt < T.kill || summary) { say(B("internet"), 0, "attacker", LI.attack); for (const i of frameOf(B("internet"))) ly[i] = rt < T.hit ? LI.attack : LI.threat; }
       const way = [...route.in, ...Array(DWELL).fill(-1), ...route.toPod];
       const s = rt * FLY_CPS;
       if (rt < T.gone || summary) way.forEach((i, k) => { if (i >= 0 && (k < s - 1 || summary)) tint(i, LI.threat); });
       if (rt < T.hit && !summary) {
         const k = Math.floor(s);
         for (let tail = 2; tail >= 0; tail--) { const i = way[k - tail]; if (i !== undefined && i >= 0) { ch[i] = tail ? "∙" : "●"; ly[i] = LI.attack; } }
-        if (way[k] === -1) { for (const i of frameOf(B("gateway"))) ly[i] = LI.gwlit; glow(B("gateway"), LI.threat); }
+        if (way[k] === -1) for (const i of frameOf(B("gateway"))) ly[i] = LI.gwlit;
       }
       // The pod: red with a shell running in it, then terminated, grey, gone, and a new one up green.
       if (summary || rt >= T.up) {
         const fresh = summary || rt < T.up + 1.5;
         say(pod, 1, `target-${round.next}`, fresh ? LI.respond : LI.label);
-        if (fresh) { for (const i of frameOf(pod)) ly[i] = LI.respond; glow(pod, LI.talon); }
+        if (fresh) for (const i of frameOf(pod)) ly[i] = LI.respond;
       } else if (rt >= T.back) {
         erase(pod);
         const rows = Math.min(pod.h, 1 + Math.floor(((rt - T.back) / (T.up - T.back)) * pod.h));
@@ -323,20 +322,13 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
       } else if (rt >= T.gone) erase(pod);
       else if (rt >= T.kill + 0.5) {
         for (const i of frameOf(pod)) ly[i] = LI.dead;
-        say(pod, 0, words.kill, LI.dead); say(pod, 1, `target-${round.pod}`, LI.dead); glow(pod, LI.dead);
+        say(pod, 0, words.kill, LI.dead); say(pod, 1, `target-${round.pod}`, LI.dead);
       } else if (rt >= T.kill) {
         for (const i of frameOf(pod)) ly[i] = LI.attack;
-        say(pod, 0, words.kill, LI.attack); say(pod, 1, `target-${round.pod}`, LI.threat); glow(pod, LI.threat);
+        say(pod, 0, words.kill, LI.attack); say(pod, 1, `target-${round.pod}`, LI.threat);
       } else if (rt >= T.hit) {
         for (const i of frameOf(pod)) ly[i] = LI.attack;
         say(pod, 0, "sandbox pod", LI.attack); say(pod, 1, `target-${round.pod}`, LI.threat);
-        // The shell at work: the pod's dots dark red, a flicker of denser characters among them, ten times a second.
-        let seed = Math.floor(rt * 10) * 7919 + 1;
-        for (let r = pod.y + 1; r < pod.y + pod.h - 1; r++) for (let c = pod.x + 1; c < pod.x + pod.w - 1; c++) {
-          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-          const i = at(c, r);
-          if (ly[i] === LI.fill) { ly[i] = LI.threat; if (!still && seed % 4 === 0) ch[i] = ":+*"[seed % 3]; }
-        }
       }
       // Detect: the pod's syscalls reach Falco, which flashes and says so until the answer is in.
       if (rt >= T.sys && rt < T.det && !summary) { const i = route.sys[Math.min(route.sys.length - 1, Math.floor((rt - T.sys) * SYS_CPS))]; ch[i] = "●"; ly[i] = LI.detect; }
@@ -344,7 +336,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
         const blink = !summary && rt < T.det + 0.6 && Math.floor((rt - T.det) * 8) % 2 === 1;
         for (const i of frameOf(B("falco"))) ly[i] = blink ? LI.falco : LI.detect;
         say(B("falco"), 0, words.alert, LI.detect);
-        glow(B("falco"), blink ? LI.fill : LI.falco);
+       
       }
       // Respond: the alert to Talon, and Talon's answer back to the pod.
       if ((rt >= T.resp && rt < T.up + 1.5) || summary) {
@@ -354,7 +346,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
       }
       if ((rt >= T.talon && rt < T.up + 1.5) || summary) {
         for (const i of frameOf(B("talon"))) ly[i] = LI.respond;
-        glow(B("talon"), LI.talon);
+       
         const k = Math.floor((rt - T.talon) * FLY_CPS);
         route.kill.forEach((i, j) => { if (j < k || summary) tint(i, LI.respond); });
         if (k < route.kill.length && !summary) { const i = route.kill[k]; ch[i] = "●"; ly[i] = LI.respond; }
@@ -476,6 +468,7 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
     el.remove();
     host.classList.remove("ascii-map-side");
     host.style.removeProperty("--map-rows");
+    host.style.removeProperty("--map-cols");
   };
 }
 

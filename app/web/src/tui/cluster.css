@@ -57,17 +57,17 @@ html.ascii #main .hero__actions { display: flex; flex-wrap: wrap; gap: var(--row
 html.ascii #main .hero__numbers { margin-top: var(--row); }
 
 /* ---------- the cluster, live (tui/map.ts) ---------- */
-/* Beside the words on a wide screen, at column 74 of the measure, as tall as the map with its
- * caption; the words sit at its vertical middle, kept to their 72 columns. Under them on a laptop;
+/* Beside the words on a wide screen, flush with the column's right edge, as tall as the map with its
+ * caption; the words sit at its vertical middle, kept to the column's rest less two of gap. Under them on a laptop;
  * not on a phone. The map is one <pre> a colour over the same cells; under it the caption (the
  * phases' words, the first a link to the terminal, the pause control at the row's end). The sizes
  * come from the script, in cells. */
 html.ascii #main .hero__statement.ascii-map-side { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--map-rows, 0) * var(--row)); }
-html.ascii #main .ascii-map-side :is(.hero__copy, .hero__numbers) { max-width: calc(72 * var(--cw)); }
+html.ascii #main .ascii-map-side :is(.hero__copy, .hero__numbers) { max-width: calc((var(--col) - var(--map-cols) - 2) * var(--cw)); }
 html.ascii #main .ascii-map { position: relative; width: var(--map-w); margin-top: var(--row); user-select: none; -webkit-user-select: none; }
-html.ascii #main .ascii-map--side { position: absolute; top: 0; left: calc(74 * var(--cw)); margin: 0; }
+html.ascii #main .ascii-map--side { position: absolute; top: 0; left: calc((var(--col) - var(--map-cols)) * var(--cw)); margin: 0; }
 html.ascii #main .ascii-map[hidden] { display: none; }
-html.ascii #main .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; will-change: transform; }
+html.ascii #main .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; will-change: transform; background: var(--bg); }
 html.ascii #main .ascii-map--still .ascii-map__scene { cursor: default; }
 html.ascii #main .ascii-map__l { position: absolute; left: 0; top: 0; margin: 0; white-space: pre; pointer-events: none; }
 html.ascii #main .ascii-map__fill { color: #2f3b33; }
@@ -100,11 +100,10 @@ html.ascii #main .ascii-map__pause::before { content: "["; } html.ascii #main .a
 html.ascii #main .ascii-map__pause:hover, html.ascii #main .ascii-map__pause:focus-visible { color: var(--accent-ink); background: var(--accent); outline: none; }
 html.ascii #main .ascii-map__pause[hidden] { display: none; }
 
-/* The architecture drawing breaks out of the measure so the wide drawing has its columns on a
- * desktop: as wide as the figure's columns, centred on the measure's axis; in the measure where the
- * tall drawing shows. */
+/* The architecture drawing takes the column's whole width, past the measure, so it shares the
+ * column's edges with the header and the hero; in the measure where the tall drawing shows. */
 html.ascii #main #diagram { width: calc(var(--cols) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc(var(--left) * var(--cw)); }
-@media (min-width: 1360px) { html.ascii #main #diagram { width: calc(var(--fig) * var(--cw)); margin-left: calc(var(--fig-left) * var(--cw)); } }
+@media (min-width: 1360px) { html.ascii #main #diagram { width: calc(var(--col) * var(--cw)); } }
 html.ascii #main #diagram figcaption { margin-top: var(--row); }
 html.ascii #main #diagram .dg-legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
 html.ascii #main .dg-wrap > .dg-wide { display: none; max-width: none; }
@@ -123,7 +122,7 @@ html.ascii #main :is(.terminal-wrap, .tour-wrap, .tour-below) { margin: 0; }
 html.ascii #main :is(.terminal-wrap, #terminal, .terminal) { display: block; }
 html.ascii #main .tour-below .tour__panel { margin: 0; padding: var(--row) calc(2 * var(--cw)); }
 @media (min-width: 1200px) {
-  html.ascii #main .attack-stage { width: calc(var(--fig) * var(--cw)); margin-left: calc((var(--fig-left) - var(--left)) * var(--cw)); grid-template-columns: minmax(0, 1fr) calc(40 * var(--cw)); }
+  html.ascii #main .attack-stage { width: calc(var(--col) * var(--cw)); margin-left: 0; grid-template-columns: minmax(0, 1fr) calc(40 * var(--cw)); }
   html.ascii #main .tour-wrap { grid-column: 2; grid-row: 1; align-self: stretch; }
   html.ascii #main .terminal-wrap { grid-column: 1; grid-row: 1; }
   html.ascii #main .tour[data-layout="side"], html.ascii #main .tour--skipped { top: calc(var(--header-h, 0px) + var(--row)); }

@@ -61,7 +61,7 @@ test("the map sits beside the name on a wide screen, under it on a laptop, and i
       const rows = Math.max(...[...document.querySelectorAll(".ascii-map__l")].map((p) => (p.textContent ?? "").split("\n").length - 1));
       const cap = document.querySelector<HTMLElement>(".ascii-map__cap")!;
       const diagram = document.querySelector("#diagram")!.getBoundingClientRect();
-      return { scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth, side: map.classList.contains("ascii-map--side"),
+      return { col: Number(getComputedStyle(document.documentElement).getPropertyValue("--col")), scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth, side: map.classList.contains("ascii-map--side"),
         left: m.left, right: m.right, top: m.top, bottom: m.bottom, width: scene.width, height: scene.height, x: scene.left, y: scene.top + scrollY, wrapLeft: wrap.left, leadRight: lead.right, words, copyBottom: copy.getBoundingClientRect().bottom,
         cols, rows, capScroll: cap.scrollWidth, capWidth: cap.getBoundingClientRect().width, diagramTop: diagram.top };
     });
@@ -77,9 +77,9 @@ test("the map sits beside the name on a wide screen, under it on a laptop, and i
     expect(l.bottom, `${w}: above the architecture drawing`).toBeLessThanOrEqual(l.diagramTop);
     if (w >= 1440) {
       expect(l.side, `${w}: beside the name`).toBe(true);
-      expect(l.left, `${w}: at column 74 of the measure`).toBe(l.wrapLeft + 74 * 8);
+      expect(Math.round(l.right), `${w}: flush with the column's right edge`).toBe(l.wrapLeft + l.col * 8);
       expect(l.left, `${w}: clear of the words`).toBeGreaterThanOrEqual(Math.max(l.leadRight, l.words));
-      expect(l.width, `${w}: the wide map where it has the room`).toBe(w >= 1920 ? 64 * 8 : 48 * 8);
+      expect(l.width, `${w}: the wide map`).toBe(64 * 8);
     } else {
       expect(l.side, `${w}: under the words`).toBe(false);
       expect(l.top, `${w}: below the words`).toBeGreaterThanOrEqual(l.copyBottom);
@@ -263,7 +263,7 @@ test("on a slow phone (Pixel 7, CPU 4x) the map is not drawn and scrolling by to
   // Throttled once the page is in, as the page's own phone test is (ascii-cluster.spec.ts): what is
   // measured is the scroll, not the load.
   await page.goto(URL);
-  await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare edge");
+  await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare");
   await page.waitForTimeout(1200);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });

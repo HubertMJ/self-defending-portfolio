@@ -3,7 +3,7 @@ import { audit, scrollThrough, watch } from "./ascii-audit";
 
 // The cluster page in ASCII mode (src/tui/cluster.css, src/tui/frames.ts, src/ascii): a TUI on one
 // exact character grid, as the landing page is. Layout: at phone and desktop widths nothing overflows
-// sideways, the cell is 8 px, the measure and the figure are centred on one axis on whole cells, every
+// sideways, the cell is 8 px, the header, the words and the figures share one column's edges, the column centred on the axis, on whole cells, every
 // framed box is a whole number of cells wide and rows tall and its frame of box-drawing characters is
 // exactly its box, and no text leaves its box. The terminal still takes typing, answers, and scrolls
 // its own pane. Motion: packets and flashes are the compositor's, the field is CSS, there is no canvas
@@ -33,7 +33,7 @@ const cellPx = (page: Page) => page.evaluate(() => { const s = document.createEl
 /** The page in the mode, its panels drawn and framed. */
 async function open(page: Page, url = URL) {
   await page.goto(url);
-  await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare edge");
+  await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare");
   await expect(page.locator(".scenario.tui-box")).toHaveCount(4);
   await expect(page.locator(".evdetail.tui-box")).toHaveCount(1);
   await expect(page.locator(".corr-rules.tui-box")).toHaveCount(1);
@@ -55,7 +55,10 @@ async function layout(page: Page) {
         return { title: box.dataset.title, w: b.width, h: b.height, widths: [...new Set(lines.map((l) => [...l].length))], cols: Math.round(b.width / 8), rows: lines.length, boxRows: Math.round(b.height / 16) };
       }),
       axis: document.documentElement.clientWidth / 2,
-      mids: { column: mid(document.querySelector(".hero__statement")!), header: mid(document.querySelector(".site-header__inner")!), section: mid(document.querySelector("#attack .wrap")!), figure: mid(document.querySelector("#diagram")!), drawing: mid(document.querySelector("pre.ascii-dg:not([hidden])")!) },
+      col: (() => { const cs = getComputedStyle(document.documentElement), l = Number(cs.getPropertyValue("--left")) * 8; return [l, l + Number(cs.getPropertyValue("--col")) * 8]; })(),
+      full: { header: (() => { const b = document.querySelector(".site-header__inner")!.getBoundingClientRect(); return [b.left, b.right]; })(), figure: (() => { const b = document.querySelector("#diagram")!.getBoundingClientRect(); return [b.left, b.right]; })() },
+      words: (() => { const b = document.querySelector(".hero__statement")!.getBoundingClientRect(); return [b.left, b.right]; })(),
+      mids: { header: mid(document.querySelector(".site-header__inner")!), figure: mid(document.querySelector("#diagram")!), drawing: mid(document.querySelector("pre.ascii-dg:not([hidden])")!) },
       lefts: { column: document.querySelector(".hero__statement")!.getBoundingClientRect().left, figure: document.querySelector("#diagram")!.getBoundingClientRect().left, stage: document.querySelector(".attack-stage")!.getBoundingClientRect().left },
       eyebrows: [...document.querySelectorAll(".eyebrow")].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { open: getComputedStyle(e, "::before").content, close: getComputedStyle(e, "::after").content, right: r.right }; }),
       header: { h: document.querySelector<HTMLElement>(".site-header")!.getBoundingClientRect().height, var: getComputedStyle(document.documentElement).getPropertyValue("--header-h") },
@@ -137,7 +140,11 @@ async function checkLayout(page: Page, sizes: [number, number][]) {
       expect(b.widths, `${w}x${h} ${b.title}: frame line widths`).toEqual([b.cols]);
       expect(b.rows, `${w}x${h} ${b.title}: frame rows`).toBe(b.boxRows);
     }
-    // One axis: the column, the header, a section, the figure and the drawing centred within a cell of each other, on whole cells.
+    // One column: the header and the figure its whole width, the words from its left edge and not past
+    // its right; the header, the figure and the drawing centred within a cell of the viewport's axis.
+    for (const [name, e] of Object.entries(l.full)) expect(e, `${w}x${h}: ${name} the column's edges`).toEqual(l.col);
+    expect(l.words[0], `${w}x${h}: the words from the column's left edge`).toBe(l.col[0]);
+    expect(l.words[1], `${w}x${h}: the words not past the column's right edge`).toBeLessThanOrEqual(l.col[1]);
     for (const [name, x] of Object.entries(l.mids)) expect(Math.abs(x - l.axis), `${w}x${h}: ${name} off the axis by ${(x - l.axis).toFixed(1)} px`).toBeLessThanOrEqual(8);
     for (const [name, x] of Object.entries(l.lefts)) expect(x % 8, `${w}x${h}: ${name} on a cell`).toBe(0);
     // The sticky header a whole number of rows, and what sticks under it told so.
@@ -163,7 +170,7 @@ test("on a phone nothing overflows, every box is whole cells and its frame is it
   await checkLayout(page, PHONES);
 });
 
-test("on a desktop the column, the sections and the figure share the viewport's axis and every frame is its box, at 1440, 1920 and 2560", async ({ page }) => {
+test("on a desktop the header, the words and the figure share the column's edges, the column on the viewport's axis, and every frame is its box, at 1440, 1920 and 2560", async ({ page }) => {
   test.skip(test.info().project.name !== "desktop", "the desktop profile");
   test.setTimeout(90_000);
   await checkLayout(page, DESKTOPS);
@@ -337,7 +344,7 @@ test("scrolling on a desktop at 1920x1080 has no long task and keeps its frames 
   expect(p.long, "long tasks").toEqual([]);
 });
 
-// The drawing's motion: packets ride (shade and a dot), a box reached flashes with its words
+// The drawing's motion: packets ride (a dot and its tail of dots), a box reached flashes with its words
 // untouched, and all of it waits while the drawing is off screen or the tab hidden.
 test("packets ride the lines and boxes flash, the words stay, and the motion pauses off screen and in a hidden tab", async ({ page }) => {
   await open(page);
@@ -345,7 +352,7 @@ test("packets ride the lines and boxes flash, the words stay, and the motion pau
   await dg.evaluate((pre) => pre.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".ascii-pk.pk")].some((e) => parseFloat(getComputedStyle(e).opacity) > 0.5)), { timeout: 8000 }).toBe(true);
   await expect.poll(() => page.locator(".ascii-dg-lit").count(), { timeout: 12000 }).toBeGreaterThan(0);
-  expect(await page.locator(".ascii-dg-pk:not([hidden])").first().evaluate((el) => (el.textContent ?? "").replace(/[█▓▒░•·\s]/g, ""))).toBe("");
+  expect(await page.locator(".ascii-dg-pk:not([hidden])").first().evaluate((el) => (el.textContent ?? "").replace(/[●•·\s]/g, ""))).toBe("");
   const letters = (): Promise<string> => dg.evaluate((pre) => (pre.textContent ?? "").replace(/[^\p{L}\p{N}\n]/gu, " "));
   const first = await letters();
   expect(first).toMatch(/Falco/);
