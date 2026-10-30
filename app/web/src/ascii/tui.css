@@ -29,13 +29,15 @@ html.ascii body { margin: 0; font: 400 var(--cell)/var(--row) var(--font-mono); 
   /* A stacking context, so the field below lies over the background and under everything else. */
   position: relative; z-index: 0; }
 /* Everything the same size, on the line (the h1 below is the one exception, sized in whole cells). */
-html.ascii :is(h2, h3, h4, p, li, a, span, strong, em, button, figcaption, small, .small, .btn, .eyebrow, .brand, .site-nav a, .hero__lead, .section__lead) {
+/* Not inside a native island (.ascii-native: a part of a page shown as it is with the mode off, in a
+ * window on the grid): there none of the grid's type, margins, lists or marks apply. */
+html.ascii :is(h2, h3, h4, p, li, a, span, strong, em, button, figcaption, small, .small, .btn, .eyebrow, .brand, .site-nav a, .hero__lead, .section__lead):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) {
   font-size: var(--cell); line-height: var(--row); letter-spacing: 0; }
-html.ascii :is(h1, h2, h3, h4, p, ul, ol, figure, figcaption, aside) { margin: 0; }
-html.ascii :is(ul, ol) { padding: 0; list-style: none; }
-html.ascii a { color: var(--accent); text-decoration: none; }
-html.ascii a:hover, html.ascii a:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
-html.ascii strong { color: var(--accent); font-weight: 700; }
+html.ascii :is(h1, h2, h3, h4, p, ul, ol, figure, figcaption, aside):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { margin: 0; }
+html.ascii :is(ul, ol):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { padding: 0; list-style: none; }
+html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { color: var(--accent); text-decoration: none; }
+html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)):hover, html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)):focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+html.ascii strong:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { color: var(--accent); font-weight: 700; }
 html.ascii .skip-link { left: calc(2 * var(--cw)); }
 
 /* One grid, one origin, one column: the column (120 cells, or what a narrow screen holds less two
@@ -97,8 +99,8 @@ html.ascii h1::before { content: none; }
 /* ---------- sections, boxes ---------- */
 html.ascii .section { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); border: 0; }
 html.ascii .section__head { margin-bottom: var(--row); }
-html.ascii h2 { font-weight: 700; margin: 0 0 var(--row); }
-html.ascii h3 { font-weight: 700; }
+html.ascii h2:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font-weight: 700; margin: 0 0 var(--row); }
+html.ascii h3:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font-weight: 700; }
 html.ascii .section__lead { max-width: calc(80 * var(--cw)); color: var(--text-muted); }
 html.ascii .small { color: var(--text-muted); }
 /* A box (a card, a figure: whatever the page names to mountGrid, marked .tui-box): a frame of

@@ -15,7 +15,7 @@
 
 import { pick, type Over } from "./grid";
 import { fromSvg, wrap, type Drawing } from "./svg";
-import { mountGrid } from "./tui";
+import { CELL, CELL_PX, mountGrid } from "./tui";
 
 import { KEY } from "./prepaint";
 
@@ -418,7 +418,7 @@ function frame(v: View, still: boolean): void {
     for (const [id, k, focused] of lit) {
       const b = g.boxes.get(id)!;
       const cls = focused ? "focus" : "on";
-      for (const [r, c] of b.cells) over.set(r * g.w + c, [DOUBLE[g.get(r, c)] ?? null, `${cls} ${k}`]);
+      for (const [r, c] of b.cells) over.set(r * g.w + c, [null, `${cls} ${k}`]);
     }
     g.renderOver(v.layer, over);
   }
@@ -444,7 +444,10 @@ function cellOf(v: View): [number, number] {
   if (v.cell) return v.cell;
   const r = v.pre.getBoundingClientRect();
   const { g } = v.shown ?? v.d;
-  const cell: [number, number] = [r.width / g.w, r.height / g.rows];
+  // On a page's grid the cell is the grid's, exactly: the pre is as wide as its container, which
+  // need not be a whole number of cells, so its width over its columns is a fraction off and a
+  // lit box drawn there sits beside the drawing's own, doubling its sides.
+  const cell: [number, number] = [cellFont ? (cellFont / CELL) * CELL_PX : r.width / g.w, r.height / g.rows];
   if (r.width > 0) v.cell = cell;
   return cell;
 }
@@ -540,7 +543,6 @@ function send(v: View, e: Drawing["edges"][number], k: string, step: number, del
 /** A box reached or lit: for a second and a half its frame doubles (╔═╗) in its full colour, fading
  * out in steps; `strong` (the incident opening) inverts the frame. One pre per box, over its cells,
  * made once; its inside is blank in it, so the words show through untouched. */
-const DOUBLE: Record<string, string> = { "┌": "╔", "┐": "╗", "└": "╚", "┘": "╝", "─": "═", "│": "║" };
 function flash(v: View, id: string, strong: boolean): void {
   const { g } = v.d;
   const b = g.boxes.get(id);
@@ -555,12 +557,12 @@ function flash(v: View, id: string, strong: boolean): void {
     el.style.setProperty("top", `${(b.r * rh).toFixed(2)}px`);
     const frag = document.createDocumentFragment();
     const span = (cls: string, s: string): void => { const x = document.createElement("span"); x.className = cls; x.textContent = s; frag.append(x); };
-    const edge = (r: number): string => { let s = ""; for (let c = b.c; c < b.c + b.w; c++) s += DOUBLE[g.get(r, c)] ?? g.get(r, c); return s; };
+    const edge = (r: number): string => { let s = ""; for (let c = b.c; c < b.c + b.w; c++) s += g.get(r, c); return s; };
     span(`on ${b.k}`, `${edge(b.r)}\n`);
     for (let r = b.r + 1; r < b.r + b.h - 1; r++) {
-      span(`on ${b.k}`, DOUBLE[g.get(r, b.c)] ?? g.get(r, b.c));
+      span(`on ${b.k}`, g.get(r, b.c));
       frag.append(" ".repeat(b.w - 2));
-      span(`on ${b.k}`, `${DOUBLE[g.get(r, b.c + b.w - 1)] ?? g.get(r, b.c + b.w - 1)}\n`);
+      span(`on ${b.k}`, `${g.get(r, b.c + b.w - 1)}\n`);
     }
     span(`on ${b.k}`, edge(b.r + b.h - 1));
     el.replaceChildren(frag);

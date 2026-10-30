@@ -18,7 +18,7 @@ const fingerprint = (dir: string) => {
   return h.digest("hex");
 };
 /** Change the module in one repository, copy it to the others, and update this line in each. */
-const PINNED = "0a5f0d1737a77938b5f9157163234ec27e5bd2240d43bd5a9b2adbfb2ce62577";
+const PINNED = "ac127db8d9c0539c96ade09760e9b7318f1bce17c5e36028515b473cabdaa2cf";
 
 describe("the ASCII mode's module", () => {
   test("is the copy every repository carries", () => {

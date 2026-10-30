@@ -78,19 +78,52 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
         w: wid, h: lines.length * 16, lines, k: `b-${role(el)}`, boxed: false });
     }
   }
-  // Scale: every box wide enough for its title and up to 26 characters of its words, tall enough for them wrapped.
+  // Scale: every box wide enough for its title and up to 26 characters of its words with a blank
+  // column each side of them, tall enough for them wrapped.
   let sx = 0;
-  for (const n of nodes) if (n.boxed) sx = Math.max(sx, (Math.min(26, Math.max(...n.lines.map((l) => [...l].length))) + 3) / n.w, ([...(n.lines[0] ?? "")].length + 3) / n.w);
+  for (const n of nodes) if (n.boxed) sx = Math.max(sx, (Math.min(26, Math.max(...n.lines.map((l) => [...l].length))) + 5) / n.w, ([...(n.lines[0] ?? "")].length + 5) / n.w);
   if (!sx) sx = 0.12;
-  // Two columns of margin are not scaled with the drawing: what is scaled must fit the rest.
-  const cols = Math.ceil(vb[2] * sx) + 2;
-  if (cols > maxCols) sx *= (maxCols - 2) / (cols - 2);
+  // Across, the boxes keep that scale and the room between them gives way first: the drawing's
+  // width is cut into spans that a box covers and spans between boxes, and when the whole would not
+  // fit, only the latter shrink, each down to no fewer than GAP columns (a line with a word on it,
+  // a blank either side) or what it had. Only when the boxes alone do not fit does everything shrink
+  // alike. Two columns of margin are not scaled with the drawing.
+  const GAP = 9;
+  const x0 = vb[0], x1 = vb[0] + vb[2];
+  const spans: [number, number][] = nodes.map((n) => [Math.max(x0, n.x), Math.min(x1, n.x + n.w)] as [number, number]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  const cover: [number, number][] = [];
+  for (const [a, b] of spans) { const last = cover[cover.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else cover.push([a, b]); }
+  const segs: { a: number; b: number; box: boolean }[] = [];
+  let at = x0;
+  for (const [a, b] of cover) { if (a > at) segs.push({ a: at, b: a, box: false }); segs.push({ a, b, box: true }); at = b; }
+  if (at < x1) segs.push({ a: at, b: x1, box: false });
+  let sb = sx, sg = sx;
+  const gapCols = (len: number, k: number): number => Math.max(Math.min(GAP, len * sb), len * k);
+  const width = (k: number): number => segs.reduce((t, sg2) => t + (sg2.box ? (sg2.b - sg2.a) * sb : gapCols(sg2.b - sg2.a, k)), 0);
+  if (width(sg) > maxCols - 2) {
+    if (width(0) <= maxCols - 2) { let lo = 0, hi = sg; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (width(mid) > maxCols - 2) hi = mid; else lo = mid; } sg = lo; }
+    else { sb = sg = sx * (maxCols - 2) / (vb[2] * sx); }
+  }
+  /** A point's column: through the spans, each at its own scale. */
+  const Xf = (x: number): number => {
+    let c = 0;
+    for (const sg2 of segs) {
+      const len = sg2.b - sg2.a, cols = sg2.box ? len * sb : gapCols(len, sg);
+      if (x <= sg2.b) return c + (len ? ((x - sg2.a) / len) * cols : 0);
+      c += cols;
+    }
+    return c + (x - x1) * sb;
+  };
   const wrapped = new Map<NodeIn, string[]>();
   const titleRows = new Map<NodeIn, number>();
   let sy = 0;
   for (const n of nodes) {
     if (!n.boxed) { wrapped.set(n, n.lines); continue; }
-    const iw = Math.max(4, Math.round((n.x + n.w) * sx) - Math.round(n.x * sx) - 1);
+    // The words keep a blank column from each side of their box, never touching its frame, unless a
+    // word of theirs is longer than that leaves: a word is never cut.
+    const inner = Math.max(4, Math.round(Xf(n.x + n.w)) - Math.round(Xf(n.x)) - 1);
+    const longest = Math.max(0, ...n.lines.flatMap((l) => l.split(/\s+/)).map((w) => [...w].length));
+    const iw = inner - 2 >= Math.min(longest, inner) ? inner - 2 : inner;
     // The title wraps like the words below it (on a narrow screen a box has fewer columns than its
     // name has letters): the box grows by a row rather than cutting the name.
     const title = wrap(n.lines[0] ?? "", iw);
@@ -100,9 +133,9 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
     sy = Math.max(sy, (ws.length + 2.2) / n.h);
   }
   if (!sy) sy = 0.06;
-  const X = (x: number): number => Math.round((x - vb[0]) * sx);
+  const X = (x: number): number => Math.round(Xf(x));
   const Y = (y: number): number => Math.round((y - vb[1]) * sy);
-  const g = new Grid(Math.ceil(vb[2] * sx) + 2);
+  const g = new Grid(Math.ceil(Xf(x1) - 1e-6) + 2);
   g.put(Math.ceil(vb[3] * sy) + 1, 0, " ");
 
   // Zones, then their titles (lines pass behind a title).
@@ -177,11 +210,13 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
     edges.push({ el: group ?? p, cells: g.line(cells, k), from: from?.id ?? null, to: to?.id ?? null, k });
   }
 
-  // Edge labels, where they find blank cells next to their spot.
+  // Edge labels, where they find blank cells next to their spot: a blank cell each side of them
+  // where there is one, so a label never runs into a frame or a line.
   for (const l of labels) {
     const len = [...l.s].length;
     const r = Y(l.y) - 1, c = X(l.x) - (l.a === "middle" ? Math.floor(len / 2) : l.a === "end" ? len : 0);
-    const spot = [[r, c], [r - 1, c], [r + 1, c], [r, c + 1], [r, c - 1]].find(([rr, cc]) => g.blank(rr, cc, len));
+    const spots = [[r, c], [r - 1, c], [r + 1, c], [r, c + 1], [r, c - 1], [r, c + 2], [r, c - 2]];
+    const spot = spots.find(([rr, cc]) => g.blank(rr, cc - 1, len + 2)) ?? spots.slice(0, 5).find(([rr, cc]) => g.blank(rr, cc, len));
     if (spot) g.put(spot[0], spot[1], l.s, "lbl");
   }
   return { g, edges, nodes: map };
