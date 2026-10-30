@@ -1,26 +1,27 @@
 /* The self-defending cluster's page in ASCII mode (html.ascii): the grid itself and everything every
  * page shares is src/ascii/tui.css, imported first; here only what this page has. Linked after
- * styles.css, so a rule here outranks one there of the same specificity. The page is large and its
- * panels are many, so it starts from one rule for all of them (under #main, which outranks every
- * component rule of styles.css): every word the cell's size on the line, no border, no rounded
- * corner, no padding or margin that is not whole cells and rows; then each component as it needs.
- * The frames round the boxes are src/tui/frames.ts's. */
+ * styles.css, so a rule here outranks one there of the same specificity. On the grid: the header,
+ * the hero with its live map, the architecture drawing and each section's heading. The defence
+ * itself (each section's body: the terminal and the tour, the SIEM, the layers, the record, the
+ * posture, the proof) is a live app, and it is shown as it is with the mode off, in a window on the
+ * grid (.ascii-native; its frame is src/tui/frames.ts's), as the vLLM mock-up is on /work/vllm/:
+ * restyled into cells it only lost what it says. */
 
 @import "../ascii/tui.css";
 
 /* ---------- one grid for every panel ---------- */
 /* (Of the specificity of #main and one element, under :where: any rule below naming a class outranks it.) */
-html.ascii #main :where(*:not(h1, .ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-pk, svg, svg *)) {
+html.ascii #main :where(*:not(h1, .ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-pk, svg, svg *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) {
   font-size: var(--cell); line-height: var(--row); letter-spacing: 0; border-width: 0; border-radius: 0; box-shadow: none; text-shadow: none;
   margin-top: 0; margin-bottom: 0; padding: 0; min-height: 0; transition: none; }
 /* Inside a box, no box of its own: the frame says where it is, the words and their colours the rest. */
-html.ascii #main :is(div, section, article, aside, header, footer, ul, ol, li, dl, dt, dd, details, summary, figure, figcaption, table, thead, tbody, tr, td, th, form, p) { background-color: transparent; background-image: none; }
+html.ascii #main :is(div, section, article, aside, header, footer, ul, ol, li, dl, dt, dd, details, summary, figure, figcaption, table, thead, tbody, tr, td, th, form, p):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { background-color: transparent; background-image: none; }
 /* Controls on the line, not a few px under it. */
-html.ascii #main :is(button, input, select, textarea, .btn, img) { vertical-align: top; }
-html.ascii #main :is(button, input, select, textarea) { font: inherit; font-size: var(--cell); line-height: var(--row); height: auto; }
+html.ascii #main :is(button, input, select, textarea, .btn, img):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { vertical-align: top; }
+html.ascii #main :is(button, input, select, textarea):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font: inherit; font-size: var(--cell); line-height: var(--row); height: auto; }
 html.ascii .visually-hidden-ascii, html.ascii #main :is(#console-title, #timeline-title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html.ascii #main :is(code, kbd, samp, pre, small) { font-size: var(--cell); line-height: var(--row); background: none; padding: 0; }
-html.ascii #main code { color: var(--accent); }
+html.ascii #main :is(code, kbd, samp, pre, small):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font-size: var(--cell); line-height: var(--row); background: none; padding: 0; }
+html.ascii #main code:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { color: var(--accent); }
 /* A box: one row and two columns in from its frame, and its last row made up to a whole one (--snap,
  * in the content box, so the frame, which follows the content box, is redrawn with it). */
 html.ascii #main .tui-box { padding: var(--row) calc(2 * var(--cw)); margin: 0; background: var(--bg); }
@@ -32,10 +33,6 @@ html.ascii #main .section__head { margin-bottom: var(--row); }
 html.ascii #main .section__lead { max-width: calc(80 * var(--cw)); }
 html.ascii #main .section__toggle { padding: 0; background: none; color: inherit; font-weight: 700; text-align: left; }
 html.ascii #main .section__more { color: var(--text-muted); }
-/* What follows what, a row apart. */
-html.ascii #main :is(.section__body, .launcher, .attack-stage) > * + * { margin-top: var(--row); }
-html.ascii #main .section__body { display: flex; flex-direction: column; gap: var(--row); }
-html.ascii #main .section__body > * { margin: 0; }
 
 /* ---------- the header: the page's tools on its row ---------- */
 html.ascii .site-header__inner { align-items: flex-start; }
@@ -113,68 +110,9 @@ html.ascii #main .dg-narrow { display: block; max-width: none; }
 @media (min-width: 1360px) { html.ascii #main .dg-wrap > .dg-wide { display: block; } html.ascii #main .dg-narrow { display: none; } }
 html.ascii #main #diagram .dg-status { color: var(--text-muted); }
 
-/* ---------- the attack: the terminal, the tour beside it ---------- */
-/* On a phone and a tablet the tour above the terminal in the measure, as the page has them; from
- * 1200 px the stage breaks out to the figure's columns: the terminal left, the tour's 40 columns
- * right, sticky under the header as the normal look has it. */
-html.ascii #main .attack-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); min-height: 0; margin: 0; }
-html.ascii #main :is(.terminal-wrap, .tour-wrap, .tour-below) { margin: 0; }
-html.ascii #main :is(.terminal-wrap, #terminal, .terminal) { display: block; }
-html.ascii #main .tour-below .tour__panel { margin: 0; padding: var(--row) calc(2 * var(--cw)); }
-@media (min-width: 1200px) {
-  html.ascii #main .attack-stage { width: calc(var(--col) * var(--cw)); margin-left: 0; grid-template-columns: minmax(0, 1fr) calc(40 * var(--cw)); }
-  html.ascii #main .tour-wrap { grid-column: 2; grid-row: 1; align-self: stretch; }
-  html.ascii #main .terminal-wrap { grid-column: 1; grid-row: 1; }
-  html.ascii #main .tour[data-layout="side"], html.ascii #main .tour--skipped { top: calc(var(--header-h, 0px) + var(--row)); }
-}
-html.ascii #main .tour-below { display: block; }
-@media (min-width: 1100px) { html.ascii #main .tour-below { display: none; } }
-/* The terminal's own parts: the pane (its bar, the output, the prompt) and This run beside it from
- * 1200 px, the commands under both; every part a row apart, the output a fixed number of rows. */
-html.ascii #main .terminal { display: grid; gap: var(--row); }
-html.ascii #main .term__grid { gap: var(--row) calc(2 * var(--cw)); }
-@media (min-width: 1200px) { html.ascii #main .term__grid { grid-template-columns: minmax(0, 1fr) calc(42 * var(--cw)); } }
-html.ascii #main .term__pane { color: var(--text); }
-html.ascii #main .term__bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(2 * var(--cw)); color: var(--text-muted); }
-html.ascii #main .term__dots { display: none; }
-html.ascii #main .term__out { height: calc(24 * var(--row)); margin-top: var(--row); color: var(--text); font: inherit; font-size: var(--cell); line-height: var(--row); }
-@media (max-width: 899.98px) { html.ascii #main .term__pane > .term__out { height: calc(20 * var(--row)); } }
-html.ascii #main .term__out > * + * { margin-top: var(--row); }
-html.ascii #main .term__form { display: flex; align-items: baseline; gap: 0 var(--cw); margin-top: var(--row); }
-html.ascii #main .term__prompt { color: var(--accent); }
-html.ascii #main .term__input { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); caret-color: var(--accent); outline: none; }
-html.ascii #main .term__form:focus-within .term__prompt { background: var(--accent); color: var(--accent-ink); }
-html.ascii #main .term__send { padding: 0; background: none; color: var(--accent); }
-html.ascii #main .term__chips { gap: var(--row) calc(2 * var(--cw)); }
-html.ascii #main .term__chiprow { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
-html.ascii #main .term__chip { padding: 0; background: none; color: var(--accent); }
-html.ascii #main .term__chip:hover, html.ascii #main .term__chip:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
-html.ascii #main .term__palettehead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 calc(2 * var(--cw)); margin-bottom: var(--row); }
-html.ascii #main .term__legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
-
-/* ---------- the one-click attacks ---------- */
-html.ascii #main .scenarios { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); margin-top: var(--row); }
-@media (min-width: 800px) { html.ascii #main .scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-html.ascii #main .scenario { display: flex; flex-direction: column; }
-html.ascii #main .scenario > * + * { margin-top: var(--row); }
-html.ascii #main .scenario__technique { color: var(--text-faint); }
-html.ascii #main .scenario__actions { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); margin-top: auto; padding-top: var(--row); }
-html.ascii #main .scenario__meta { display: grid; gap: 0; }
-html.ascii #main .scenario__meta div { display: grid; grid-template-columns: calc(12 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); }
-html.ascii #main .scenario__meta :is(dt) { color: var(--text-faint); }
-
 /* ---------- the eyebrows, numbered as the page numbers its sections ---------- */
 html.ascii #main .eyebrow { padding-left: calc(4 * var(--cw)); }
 html.ascii #main .section:not([data-group]) > .wrap > .section__head > .eyebrow::before { content: "┌─[ " counter(section, decimal-leading-zero) " · "; color: var(--text-faint); }
-
-/* ---------- the terminal before a session ---------- */
-html.ascii #main .term-start > * + * { margin-top: var(--row); }
-html.ascii #main .term-start__objectives { gap: 0 calc(2 * var(--cw)); }
-html.ascii #main .term-start__objectives li { padding-left: calc(2 * var(--cw)); font-weight: 400; }
-html.ascii #main .term-start__objectives li::before { left: 0; }
-html.ascii #main .btn--attack { width: auto; color: var(--text); background: none; }
-html.ascii #main .btn--attack:hover, html.ascii #main .btn--attack:focus-visible { background: var(--attack); color: var(--accent-ink); }
-html.ascii #main .btn--attack .btn__icon { color: var(--attack); font-size: var(--cell); }
 
 /* ---------- nothing moves but the characters ---------- */
 /* The SVG the drawing is read from stays laid out for screen readers but is not seen: its own ambient
@@ -185,28 +123,17 @@ html.ascii #diagram svg *, html.ascii .conn__dot { animation: none !important; }
  * every element under the figure (the SVG's and the drawing's two thousand) must be restyled for. */
 html.ascii #main .dg-wrap { --amb-state: paused; }
 
-/* ---------- grids of tiles, on the cell ---------- */
-/* Inside a box of the measure (92 columns within its frame) a grid's tracks are whole cells: 3 of 28
- * or 4 of 20 with 4 between, 2 of 44; on a phone, one. Lists of words run on a line, two apart. */
-html.ascii #main :is(.tiles, .defmap__layers, .corr-metrics, .vimages, .stages, .limits) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(4 * var(--cw)); }
-@media (min-width: 800px) {
-  html.ascii #main :is(.tiles, .defmap__layers, .stages) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html.ascii #main :is(.corr-metrics, .limits) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  html.ascii #main .vimages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-html.ascii #main :is(.deflayer__controls, .idchips) { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
-html.ascii #main .deflayer > * + * { margin-top: var(--row); }
-
-/* ---------- tables ---------- */
-html.ascii #main table { border-collapse: collapse; border-spacing: 0; }
-/* A cell breaks between words (break-word, not the page's anywhere, which would let a column shrink to a letter). */
-html.ascii #main :is(th, td) { padding: 0 0 0 calc(2 * var(--cw)); vertical-align: top; overflow-wrap: break-word; }
-html.ascii #main :is(th, td):first-child { padding-left: 0; }
-html.ascii #main thead th { color: var(--text-faint); font-weight: 400; text-transform: uppercase; }
-html.ascii #main caption { text-align: left; font-weight: 700; padding-bottom: var(--row); }
-html.ascii #main .data-table { width: 100%; }
-html.ascii #main .table-scroll > table { width: max-content; min-width: 100%; }
-
-/* ---------- the tour's controls: words, lit when pointed at ---------- */
-html.ascii #main :is(.tour__toggle, .tour__skip, .tour__more) { padding: 0; background: none; color: var(--accent); }
-html.ascii #main :is(.tour__toggle, .tour__skip, .tour__more):is(:hover, :focus-visible) { background: var(--accent); color: var(--accent-ink); outline: none; }
+/* ---------- the defence: as it is with the mode off, in a window on the grid ---------- */
+/* The root's type as with the mode off, so the app's rem are its own (the grid's words are sized in
+ * cells by the body and the rules above, not by the root). */
+html.ascii:root, html.ascii:root[data-theme] { font-size: medium; }
+/* The window: the column's width, its frame a row and two columns out from what it holds. */
+html.ascii #main .section__body.ascii-native { width: calc(var(--col) * var(--cw)); max-width: none; margin: 0;
+  padding: calc(2 * var(--row)) calc(3 * var(--cw)); background: var(--bg); }
+@media (max-width: 599.98px) { html.ascii #main .section__body.ascii-native { padding: var(--row) calc(2 * var(--cw)); } }
+/* Inside it, the app's own type and the normal look's fonts (the mode's are the grid's mono). */
+html.ascii #main .ascii-native > :not(.box__frame) {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  font: 400 1rem/1.6 var(--font-sans); letter-spacing: normal; overflow-wrap: normal;
+  font-variant-ligatures: normal; font-kerning: auto; font-feature-settings: normal; }

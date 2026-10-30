@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { audit, scrollThrough, watch } from "./ascii-audit";
 
 // The cluster page in ASCII mode (src/tui/cluster.css, src/tui/frames.ts, src/ascii): a TUI on one
-// exact character grid, as the landing page is. Layout: at phone and desktop widths nothing overflows
+// exact character grid, as the landing page is, but for the defence itself: each section's body is the
+// app as it is with the mode off, in a window framed on the grid (.ascii-native). Layout: at phone and desktop widths nothing overflows
 // sideways, the cell is 8 px, the header, the words and the figures share one column's edges, the column centred on the axis, on whole cells, every
 // framed box is a whole number of cells wide and rows tall and its frame of box-drawing characters is
 // exactly its box, and no text leaves its box. The terminal still takes typing, answers, and scrolls
@@ -14,8 +15,9 @@ import { audit, scrollThrough, watch } from "./ascii-audit";
 const PHONES: [number, number][] = [[360, 780], [390, 844], [412, 915]];
 const DESKTOPS: [number, number][] = [[1440, 900], [1920, 1080], [2560, 1440]];
 const URL = "/?mock=1&ascii=1";
-/** The boxes the page frames (with Technical Mode on), by their frames' titles, in page order. */
-const TITLES = ["architecture, live", "the tour", "terminal", "one click", "one click", "one click", "one click", "rate limits", "live run", "run history", "siem scenario", "incidents", "soc metrics", "siem health", "sigma rules", "seven layers", "latest run", "events", "the record", "posture", "verify"];
+/** The boxes the page frames (with Technical Mode on), by their frames' titles, in page order: the
+ * drawing and each section's window. */
+const TITLES = ["architecture, live", "terminal", "siem", "seven layers", "the record", "posture", "verify"];
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -34,9 +36,10 @@ const cellPx = (page: Page) => page.evaluate(() => { const s = document.createEl
 async function open(page: Page, url = URL) {
   await page.goto(url);
   await expect(page.locator("pre.ascii-dg:not([hidden])")).toContainText("Cloudflare");
-  await expect(page.locator(".scenario.tui-box")).toHaveCount(4);
-  await expect(page.locator(".evdetail.tui-box")).toHaveCount(1);
-  await expect(page.locator(".corr-rules.tui-box")).toHaveCount(1);
+  await expect(page.locator(".scenario")).toHaveCount(4);
+  await expect(page.locator(".evdetail")).toHaveCount(1);
+  await expect(page.locator(".corr-rules")).toHaveCount(1);
+  await expect(page.locator(".ascii-native.tui-box")).toHaveCount(TITLES.length - 1);
   await page.waitForTimeout(500);
 }
 
@@ -176,17 +179,19 @@ test("on a desktop the header, the words and the figure share the column's edges
   await checkLayout(page, DESKTOPS);
 });
 
-// The terminal in the mode: framed, on the grid, and still a terminal. Typing goes into its input
+// The terminal in the mode: the app's own, in its window on the grid, and still a terminal. Typing goes into its input
 // (and "ascii" typed there is a command, not the mode's switch), the answer comes back into its
 // output, which scrolls inside itself; the page does not move.
-test("the terminal takes typing, answers, scrolls its own pane and keeps its frame", async ({ page }) => {
+test("the terminal takes typing, answers, scrolls its own pane, in its window on the grid", async ({ page }) => {
   await open(page, "/?mock=1&ascii=1&mock-speed=0.3");
   const term = page.locator("#terminal");
   await term.getByRole("button", { name: /Open the terminal/ }).click();
   const input = term.locator("#term-input");
   await expect(input).toBeVisible();
-  await expect(term).toHaveClass(/tui-box/);
-  await expect(term.locator(":scope > .box__frame")).toHaveCount(1);
+  const win = page.locator("#attack-body");
+  await expect(win).toHaveClass(/tui-box/);
+  await expect(win.locator(":scope > .box__frame")).toHaveCount(1);
+  await expect(term).not.toHaveClass(/tui-box/);
   await input.click();
   await page.keyboard.type("ascii");
   await page.keyboard.press("Enter");
@@ -204,22 +209,19 @@ test("the terminal takes typing, answers, scrolls its own pane and keeps its fra
   }
   const out = term.locator(".term__out");
   await expect.poll(() => out.evaluate((e) => e.scrollHeight > e.clientHeight + 16)).toBe(true);
-  // Its height is whole rows; it scrolls itself, not the page.
-  expect(await out.evaluate((e) => e.getBoundingClientRect().height % 16)).toBe(0);
+  // It scrolls itself, not the page.
   await out.evaluate((e) => { e.scrollIntoView({ block: "center", behavior: "instant" }); e.scrollTop = 0; });
   await out.hover();
   const y = await page.evaluate(() => scrollY);
   await page.mouse.wheel(0, 200);
   await expect.poll(() => out.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   expect(await page.evaluate(() => scrollY)).toBe(y);
-  // Still framed, still whole cells and rows, the frame its box.
-  const box = await term.evaluate((t) => { const b = t.getBoundingClientRect(); const lines = (t.querySelector(":scope > .box__frame")?.textContent ?? "").split("\n"); return { w: b.width, h: b.height, rows: lines.length, cols: [...new Set(lines.map((l) => [...l].length))] }; });
+  // The window still whole cells and rows, its frame its box.
+  const box = await win.evaluate((t) => { const b = t.getBoundingClientRect(); const lines = (t.querySelector(":scope > .box__frame")?.textContent ?? "").split("\n"); return { w: b.width, h: b.height, rows: lines.length, cols: [...new Set(lines.map((l) => [...l].length))] }; });
   expect(box.w % 8).toBe(0);
   expect(box.h % 16).toBe(0);
   expect(box.rows).toBe(box.h / 16);
   expect(box.cols).toEqual([box.w / 8]);
-  // The input is on the grid: one row, its words at the cell's advance.
-  expect(await input.evaluate((e) => e.getBoundingClientRect().height)).toBe(16);
   expect(await straight(page)).toEqual([]);
 });
 
@@ -255,7 +257,8 @@ test("the normal look is untouched when the mode is off, and the grid comes and 
   await page.keyboard.type("ascii");
   await expect(page.locator("html")).toHaveClass(/ascii/);
   await expect.poll(async () => (await look()).frames).toBe(TITLES.length);
-  expect(await look()).toMatchObject({ font: true, border: "0px" });
+  // The grid's font on the page; the posture panel, in its window, keeps the app's own look.
+  expect(await look()).toMatchObject({ font: true, border: "1px" });
   expect(Number((await look()).cols)).toBeGreaterThan(0);
   await page.keyboard.type("ascii");
   await expect(page.locator("html")).not.toHaveClass(/ascii/);

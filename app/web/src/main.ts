@@ -80,16 +80,11 @@ function degradeToOneClick(): void {
 }
 
 /** The boxes framed in ASCII mode: the panels and cards, as their modules draw them. */
-const FRAMED = [
-  "#diagram", "#terminal", ".tour", ".scenario", "#limits-panel", "#console", "#timeline",
-  ".corr-scenario", ".corr-board", "#correlation-metrics > div", "#correlation-health", ".corr-rules",
-  "#defence-map", ".evcard", "#ticker", ".evdetail", "#posture-panel", "#verify-panel",
-].join(", ");
-/** Their frames' titles, for the boxes the modules make (the page's own carry data-title). */
+const FRAMED = "#diagram, .ascii-native";
+/** Their frames' titles: each section's window, named for what it holds (the diagram's is its own). */
 const FRAME_TITLES: Record<string, string> = {
-  ".tour": "the tour", ".scenario": "one click", ".corr-scenario": "siem scenario", ".corr-board": "incidents",
-  "#correlation-metrics > div": "soc metrics", "#correlation-health": "siem health", ".corr-rules": "sigma rules",
-  ".evcard": "latest run", ".evdetail": "the record",
+  "#attack-body": "terminal", "#correlation-body": "siem", "#how-body": "seven layers",
+  "#evidence-body": "the record", "#posture-body": "posture", "#verify-body": "verify",
 };
 
 function main(): void {
@@ -98,7 +93,8 @@ function main(): void {
   setupThemeToggle();
   // ASCII mode here is a TUI on one character grid (src/tui/cluster.css): the name is the h1, set
   // large, no banner; the field behind the page is the stylesheet's; the hero's drawing is framed by
-  // the grid, and the panels, drawn and redrawn by their modules, keep frames of their own (tui/frames.ts);
+  // the grid; the defence below (each section's body, .ascii-native) is the page as it is with the mode
+  // off, each in a window whose frame tui/frames.ts keeps;
   // beside the name, the cluster as a live map that plays an attack round (tui/map.ts).
   setupAscii("", {
     cell: CELL,

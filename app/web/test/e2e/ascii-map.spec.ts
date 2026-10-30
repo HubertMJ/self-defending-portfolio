@@ -192,7 +192,8 @@ test("a click plays a round: the words light in order, the SIEM's lines are type
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#attack");
   const header = (await page.locator(".site-header").boundingBox())!;
   await expect.poll(async () => (await page.locator("#attack .eyebrow").boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-  await expect(page.locator("#terminal")).toBeInViewport();
+  // The terminal's window: inside it the app as it is with the mode off, the terminal or its start.
+  await expect(page.locator("#attack-body")).toBeInViewport();
   expect(errors, "no error, no CSP or Trusted Types violation").toEqual([]);
 });
 
