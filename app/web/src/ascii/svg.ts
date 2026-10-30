@@ -130,7 +130,9 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
     const ws = [...title, ...n.lines.slice(1).flatMap((l) => wrap(l, iw))];
     wrapped.set(n, ws);
     titleRows.set(n, Math.max(1, title.length));
-    sy = Math.max(sy, (ws.length + 2.2) / n.h);
+    // Down, the scale a box of up to four rows of words needs: one with more grows by its own rows
+    // (r1 below), so the tallest box does not stretch every box and every gap of the drawing.
+    sy = Math.max(sy, (Math.min(ws.length, 4) + 2.2) / n.h);
   }
   if (!sy) sy = 0.06;
   const X = (x: number): number => Math.round(Xf(x));
