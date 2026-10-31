@@ -260,9 +260,17 @@ test.describe("layout (ADR 0035, amended 2026-10-05; ?mock=1)", () => {
     const slotHeight = () => page.locator("#diagram .np-slot").evaluate((el) => el.getBoundingClientRect().height);
     const closedHeight = await slotHeight();
     expect(closedHeight).toBeGreaterThan(0);
-    // Tab from the primary button reaches the first node (the secondary button is in between); focus opens its details.
+    // Tab from the primary button reaches the first node (the secondary button is in between, and, where
+    // the hero's card shows its map, the map's link to the terminal and its pause control); focus opens
+    // its details.
     await page.locator("#hero-cta").focus();
     await page.keyboard.press("Tab");
+    if (await page.locator(".hero-scene").isVisible()) {
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".hero-scene .ascii-map__cap a")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".hero-scene .ascii-map__pause")).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     const first = svg.locator(".dg-node").first();
     await expect(first).toBeFocused();
