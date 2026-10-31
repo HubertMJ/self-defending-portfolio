@@ -40,7 +40,7 @@ test("beside the words at 1920, in the column, top-aligned, the words keeping th
   const l = await page.evaluate(() => {
     const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
     return { card: r(".hero-scene").toJSON(), lead: r(".hero__copy .hero__lead").toJSON(), h1: r("#hero-title").toJSON(), eyebrow: r(".hero__copy").toJSON(), wrapRight: r("#main .hero__statement").right - parseFloat(getComputedStyle(document.querySelector("#main .hero__statement")!).paddingRight),
-      scene: r(".hero-scene .ascii-map__scene").toJSON(), font: getComputedStyle(document.querySelector(".hero-scene .ascii-map__l")!).fontFamily };
+      scene: r(".hero-scene .ascii-map__scene").toJSON(), cap: r(".hero-scene .ascii-map__cap").toJSON(), inner: (() => { const c = document.querySelector(".hero-scene")!, cs = getComputedStyle(c); return c.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth); })(), font: getComputedStyle(document.querySelector(".hero-scene .ascii-map__l")!).fontFamily };
   });
   expect(l.card.left, "clear of the lead").toBeGreaterThan(l.lead.right + 24);
   expect(l.card.left, "clear of the title").toBeGreaterThan(l.h1.right);
@@ -49,6 +49,7 @@ test("beside the words at 1920, in the column, top-aligned, the words keeping th
   expect(l.lead.width, "the lead keeps a comfortable measure").toBeGreaterThanOrEqual(520);
   expect(l.scene.width % 8, "whole cells across").toBe(0);
   expect(l.scene.height % 16, "whole rows down").toBe(0);
+  expect(Math.abs(l.cap.bottom - l.inner), "the caption the card's last row, the card hugging it").toBeLessThanOrEqual(1);
   expect(l.font).toContain("LabMono");
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/"/g, "") === "LabMono" && f.status === "loaded")), { message: "the grid's font in" }).toBe(true);
   expect(errors, "no console error").toEqual([]);
