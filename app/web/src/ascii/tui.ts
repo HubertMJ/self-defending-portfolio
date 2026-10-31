@@ -73,7 +73,14 @@ export function frame(el: HTMLElement): () => void {
   pre.setAttribute("aria-hidden", "true");
   el.classList.add("tui-box");
   el.prepend(pre);
+  // The box made up to whole rows (--snap, a last line of nothing in the stylesheet): words set on
+  // lines that are not the grid's (the hybrid's 24 px) would end it between rows, and its frame a
+  // half row off its edge.
+  let snap = 0;
   const draw = (): void => {
+    const natural = el.getBoundingClientRect().height - snap;
+    const next = Math.max(0, Math.ceil(natural / ROW_PX - 0.001) * ROW_PX - natural);
+    if (Math.abs(next - snap) > 0.01) { snap = next; el.style.setProperty("--snap", `${snap}px`); }
     const cols = Math.round(el.offsetWidth / CELL_PX), rows = Math.round(el.offsetHeight / ROW_PX);
     if (cols < 4 || rows < 2) { pre.replaceChildren(); return; }
     const frag = document.createDocumentFragment();
@@ -90,7 +97,12 @@ export function frame(el: HTMLElement): () => void {
   draw();
   const ro = new ResizeObserver(draw);
   ro.observe(el);
-  return () => { ro.disconnect(); pre.remove(); el.classList.remove("tui-box"); };
+  // A box whose content is replaced wholesale (a panel redrawn, a copy picked) loses its frame with
+  // it: put back at once, in the same task, before anything is painted without it (a frame that comes
+  // back a frame later blinks).
+  const mo = new MutationObserver(() => { if (pre.parentElement !== el) { el.prepend(pre); draw(); } });
+  mo.observe(el, { childList: true });
+  return () => { mo.disconnect(); ro.disconnect(); pre.remove(); el.classList.remove("tui-box"); el.style.removeProperty("--snap"); };
 }
 
 /** The grid for a page that turns the mode on and off: the columns now and on a change of width, the

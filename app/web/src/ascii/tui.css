@@ -108,7 +108,9 @@ html.ascii .small { color: var(--text-muted); }
  * (data-title) on the top edge; the content one row and two columns in from it. Opaque, so the
  * field passes behind it, not through its words. */
 html.ascii .tui-box { position: relative; padding: var(--row) calc(2 * var(--cw)); border: 0; background: var(--bg); box-shadow: none; gap: 0; }
-html.ascii .box__frame { position: absolute; inset: 0; margin: 0; font: inherit; line-height: var(--row); white-space: pre; color: var(--frame); pointer-events: none; user-select: none; overflow: hidden; }
+/* Made up to whole rows (--snap, tui.ts's frame): a last line of nothing, so its frame is exactly the box. */
+html.ascii .tui-box::after { content: ""; display: block; flex: none; grid-column: 1 / -1; height: var(--snap, 0px); }
+html.ascii .box__frame { position: absolute; inset: 0; margin: 0; font: 400 var(--cell)/var(--row) var(--font-mono); letter-spacing: 0; white-space: pre; color: var(--frame); pointer-events: none; user-select: none; overflow: hidden; }
 html.ascii .box__frame .t { color: var(--text-muted); font-weight: 700; }
 
 /* ---------- the drawings ---------- */
@@ -129,3 +131,20 @@ html.ascii .btn--ghost:hover, html.ascii .btn--ghost:focus-visible { background:
 html.ascii .site-footer { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); border: 0; background: none; }
 html.ascii .site-footer::before { content: ""; display: block; height: var(--row); margin-bottom: var(--row); background: repeating-linear-gradient(90deg, var(--frame) 0 5px, transparent 5px 8px) center / 100% 1px no-repeat; }
 html.ascii .site-footer__inner > * + * { margin-top: var(--row); }
+
+/* ---------- the words: read as the normal look sets them ---------- */
+/* The page is a TUI where it is a frame, a drawing, a heading, a label or a control; what is meant to
+ * be read (a paragraph, a list's words, a caption, a quote) is set as with the mode off: the system's
+ * sans at 16 px on 24 px lines. A page keeps a run of words on the grid by marking it
+ * data-grid-words; code stays in the grid's font. (#main or main: an id's weight, over a page's own
+ * rule for everything under #main.) */
+html.ascii { --font-read: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) {
+  font-family: var(--font-read); font-size: 16px; line-height: 24px; letter-spacing: normal; overflow-wrap: break-word;
+  font-variant-ligatures: normal; font-kerning: auto; font-feature-settings: normal; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) :not(code, kbd, samp, .box__frame, .box__frame *) {
+  font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) :is(code, kbd, samp) { font-family: var(--font-mono); font-size: 14px; }
+/* A section's heading a size up, on two rows, still the grid's font. */
+html.ascii body :is(#main, main) .section__head h2 { font-size: 20px; line-height: 32px; }
+html.ascii body :is(#main, main) .section__head h2 * { font-size: inherit; line-height: inherit; }
