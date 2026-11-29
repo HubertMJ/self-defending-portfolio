@@ -1,6 +1,6 @@
 # The work mockups' route: the /work subtree goes to the work image (cluster/infra/work, built in
 # HubertMJ/work-mockups). One PathPrefix `/work` covers every path the image serves - the pages at
-# /work/vllm/, /work/bridge/ and /work/flota/ and their /work/assets/ bundle - and the image serves
+# /work/vllm/, /work/bridge/, /work/flota/ and /work/labs/ and their /work/assets/ bundle - and the image serves
 # them at that prefix, so nothing is rewritten. Gateway API ranks a longer prefix above hello's `/`
 # and the site's exact `/` never matches a /work path, so the routes never compete. PathPrefix
 # matches whole path elements: /work and /work/... come here, /workshop would not.
