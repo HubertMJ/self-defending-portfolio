@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The live site as a visitor sees it: every page and the API answer on their paths with the
 # security headers, the detection lab's page and run document (/lab/, /cluster/api/lab/latest) and
-# the work mockups (/work/vllm/, /work/bridge/, /work/flota/). EXPECT=landing (the default) is the
+# the work mockups (/work/vllm/, /work/bridge/, /work/flota/, /work/labs/). EXPECT=landing (the default) is the
 # site after the landing page took `/`; EXPECT=cluster is the state before it, when `/` still
 # served the cluster page and the bare /api was routed. Read-only: GETs only, nothing that spends
 # the attack quota.
@@ -57,11 +57,12 @@ case $EXPECT in
     }
     check /lab/ 200 'Detection lab'
     csp_as_landing /lab/
-    # The work mockups (cluster/infra/work, image from HubertMJ/work-mockups): three pages under the
+    # The work mockups (cluster/infra/work, image from HubertMJ/work-mockups): four pages under the
     # /work prefix, each with its own title; the route sets the same CSP on every /work path.
     check /work/vllm/ 200 '<title>vLLM Deployment Manager'
     check /work/bridge/ 200 '<title>Git forge'
     check /work/flota/ 200 '<title>Flota'
+    check /work/labs/ 200 '<title>Training labs'
     csp_as_landing /work/
     check /cluster/api/lab/latest 200 '"schema"'
     if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["schema"] == 1 and isinstance(d["sample"], bool); print("  lab run:", d.get("run", {}).get("mode"), d.get("run", {}).get("finished_at"))' "$WORK/body" \

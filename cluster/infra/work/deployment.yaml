@@ -40,7 +40,7 @@ spec:
               app.kubernetes.io/name: work
       containers:
         - name: nginx
-          # The work mockups served at /work/ (/work/vllm/, /work/bridge/, /work/flota/), built and
+          # The work mockups served at /work/ (/work/vllm/, /work/bridge/, /work/flota/, /work/labs/), built and
           # signed by HubertMJ/work-mockups' .github/workflows/build-image.yml. Modelled on the lab's web
           # image: nginx-unprivileged on port 8080 as uid 101 from the start, as PSS `restricted`
           # requires, answering only under /work/ (and /healthz), so the Gateway passes the /work
