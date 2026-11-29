@@ -272,7 +272,9 @@ function imageBreakdown(tr: PostureTrivy): HTMLElement | null {
       ),
     ),
   );
-  return h("div", { class: "posture-offenders" }, summary, table);
+  // Image references are long and unbreakable: as the violations table does, the table scrolls inside
+  // its box on a narrow screen (a wider font at 320 px, say) rather than widening the page.
+  return h("div", { class: "posture-offenders" }, summary, h("div", { class: "table-scroll" }, table));
 }
 
 /** `commit`: the API's build commit (GET /api/provenance), for the policy file links; "" when unknown. */
