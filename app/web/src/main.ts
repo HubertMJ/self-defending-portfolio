@@ -106,6 +106,18 @@ function main(): void {
       return () => { map(); frames(); };
     },
   });
+  // The same map in the normal look, in a card beside the words (owner decision 2026-10-31): mounted
+  // while the mode is off, taken away the moment it comes on (setupAscii then mounts its own), and
+  // back when it goes off again.
+  const root = document.documentElement, slot = document.getElementById("hero-scene");
+  let offMap: (() => void) | null = null;
+  const syncMap = (): void => {
+    const want = !!slot && !root.classList.contains("ascii");
+    if (want && !offMap) offMap = mountMap(slot, prefersReducedMotion(), true);
+    else if (!want && offMap) { offMap(); offMap = null; }
+  };
+  new MutationObserver(syncMap).observe(root, { attributes: true, attributeFilter: ["class"] });
+  syncMap();
   // The DevTools greeting the site's other pages print too, with this image's commit (/build.json).
   sayHello({ repo: "self-defending-portfolio", buildInfo: "/build.json" });
   // The sticky header's height (the mock banner included), for what sticks below it (the tour panel).

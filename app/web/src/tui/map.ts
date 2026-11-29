@@ -98,7 +98,8 @@ interface Timing { hit: number; sys: number; det: number; resp: number; talon: n
 /** A packet of the cluster's own: its cells, when it set out, its pace and colour. */
 interface Packet { cells: number[]; at: number; cps: number; layer: number; head: string }
 
-export function mountMap(host: HTMLElement, still: boolean): () => void {
+/** `normal`: in the normal look (the mode off), in the hero's card (cluster.css), not on the grid. */
+export function mountMap(host: HTMLElement, still: boolean, normal = false): () => void {
   const el = document.createElement("div");
   el.className = "ascii-map";
   const scene = document.createElement("div");
@@ -143,12 +144,14 @@ export function mountMap(host: HTMLElement, still: boolean): () => void {
     // the wide map flush with the column's right edge, the words keeping to the rest less two of gap
     // (cluster.css). Under the words on a laptop, narrow; on a phone not at all (the words are the
     // page there).
-    side = total >= 180;
+    // In the normal look the stylesheet places the card, beside the words on a desktop and under them
+    // on a tablet, the narrow map in both; not on a phone.
+    side = !normal && total >= 180;
     L = LAYOUTS[side ? 0 : 1];
     W = L.W; H = L.H;
     el.classList.toggle("ascii-map--side", side);
     host.classList.toggle("ascii-map-side", side);
-    el.hidden = !side && cols < 60;
+    el.hidden = normal ? !matchMedia("(min-width: 760px)").matches : !side && cols < 60;
     el.style.setProperty("--map-w", `${W * CELL_W}px`);
     el.style.setProperty("--map-h", `${H * ROW_H}px`);
     host.style.setProperty("--map-rows", side ? String(H + 1) : "0");

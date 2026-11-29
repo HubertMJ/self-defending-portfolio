@@ -137,3 +137,75 @@ html.ascii #main .ascii-native > :not(.box__frame) {
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
   font: 400 1rem/1.6 var(--font-sans); letter-spacing: normal; overflow-wrap: normal;
   font-variant-ligatures: normal; font-kerning: auto; font-feature-settings: normal; }
+
+/* ---------- the map in the normal look (html:not(.ascii); tui/map.ts, mounted by main.ts) ---------- */
+/* An illustration in a card as the page's cards are, beside the words on a desktop (top-aligned, the
+ * words keeping the rest of the column), under them on a tablet, not on a phone. The card is sized
+ * here before the script fills it, so nothing below it moves when it does. Inside, the grid's font at
+ * its cell (8 px by 16), so the characters are crisp; the font is fetched only where the card shows.
+ * The colours are the theme's: in the light theme the boxes are drawn in greys that hold on the
+ * card's white and the stages keep their own colours, rather than the dark theme's turned over. */
+.hero-scene { display: none; }
+@media (min-width: 760px) {
+  html.js:not(.ascii) .hero-scene {
+    --cw: 8px; --row: 16px;
+    --sc-fill: #252d29; --sc-far: #3f4c45; --sc-wire: #6a7a70; --sc-gw: #3f7f8c; --sc-falco: #8a6d33; --sc-talon: #3f7a4a; --sc-respond: #aef0cf; --sc-threat: #b04d42; --sc-dead: #4a524c;
+    display: block; box-sizing: content-box; width: calc(48 * var(--cw)); min-height: calc(18 * var(--row) + 17px);
+    margin: 1.25rem 0 0; padding: 12px 20px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+    font: 400 13.2879px/16px "LabMono", ui-monospace, monospace; letter-spacing: 0; color: var(--text-muted);
+    font-variant-ligatures: none; font-kerning: none; font-feature-settings: "liga" 0, "kern" 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  }
+}
+@media (min-width: 760px) and (prefers-color-scheme: light) {
+  html.js:not(.ascii):root:not([data-theme="dark"]) .hero-scene { --sc-fill: #e3e5de; --sc-far: #b3bab0; --sc-wire: #788278; --sc-gw: #6f9faa; --sc-falco: #b8944a; --sc-talon: #6aa278; --sc-respond: #047a52; --sc-threat: #dc9d8a; --sc-dead: #b9bdb5; }
+}
+@media (min-width: 760px) {
+  html.js:not(.ascii):root[data-theme="light"] .hero-scene { --sc-fill: #e3e5de; --sc-far: #b3bab0; --sc-wire: #788278; --sc-gw: #6f9faa; --sc-falco: #b8944a; --sc-talon: #6aa278; --sc-respond: #047a52; --sc-threat: #dc9d8a; --sc-dead: #b9bdb5; }
+}
+/* The card a little tighter than the other pages' (12 px at the top, 8 px round the caption): beside the words
+ * it must not make the hero taller than they are, so the architecture drawing under it stays above a
+ * 900 px fold at 1440 (ADR 0035). */
+/* Beside the words from 1200 px: the words (and the numbers line under them) in the first column,
+ * their rows as tall as they are, the card in the second over all of them and the row after, which
+ * takes what the card has over. */
+@media (min-width: 1200px) {
+  html.js:not(.ascii) #main .hero__statement { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(2, auto) 1fr; column-gap: 3.5rem; }
+  html.js:not(.ascii) #main .hero__statement > * { grid-column: 1; }
+  html.js:not(.ascii) #main .hero__statement > .hero-scene { grid-column: 2; grid-row: 1 / -1; align-self: start; margin: 0; }
+}
+.hero-scene .ascii-map { position: relative; user-select: none; -webkit-user-select: none; }
+.hero-scene .ascii-map[hidden] { display: none; }
+.hero-scene .ascii-map__scene { position: relative; width: var(--map-w); height: var(--map-h); cursor: pointer; contain: strict; }
+.hero-scene .ascii-map--still .ascii-map__scene { cursor: default; }
+.hero-scene .ascii-map__l { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; line-height: var(--row); white-space: pre; pointer-events: none; }
+.hero-scene .ascii-map__fill { color: var(--sc-fill); }
+.hero-scene .ascii-map__far { color: var(--sc-far); }
+.hero-scene .ascii-map__wire { color: var(--sc-wire); }
+.hero-scene .ascii-map__label { color: var(--text-muted); }
+.hero-scene .ascii-map__gw { color: var(--sc-gw); }
+.hero-scene .ascii-map__gwlit { color: var(--role-entry); font-weight: 700; }
+.hero-scene .ascii-map__pod { color: var(--accent); }
+.hero-scene .ascii-map__falco { color: var(--sc-falco); }
+.hero-scene .ascii-map__detect { color: var(--detect); font-weight: 700; }
+.hero-scene .ascii-map__talon { color: var(--sc-talon); }
+.hero-scene .ascii-map__respond { color: var(--sc-respond); font-weight: 700; }
+.hero-scene .ascii-map__attack { color: var(--attack); font-weight: 700; }
+.hero-scene .ascii-map__threat { color: var(--sc-threat); }
+.hero-scene .ascii-map__dead { color: var(--sc-dead); }
+.hero-scene .ascii-map__entry { color: var(--role-entry); font-weight: 700; }
+.hero-scene .ascii-map__log { color: var(--text-muted); }
+.hero-scene .ascii-map__logdim { color: var(--text-faint); }
+/* The caption a row of its own under a rule, as a card's footer: the phases, the first a link to the
+ * terminal, the pause control at the row's end. */
+.hero-scene .ascii-map__cap { display: flex; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); color: var(--text-faint); white-space: pre; overflow: hidden; }
+.hero-scene .ascii-map__cap .on { font-weight: 700; }
+.hero-scene .ascii-map__cap--real :is(.ascii-map__gap, .ascii-map__cap-1, .ascii-map__cap-2, .ascii-map__cap-3) { display: none; }
+.hero-scene .ascii-map__cap .ascii-map__cap-0 { color: var(--accent); text-decoration: none; }
+.hero-scene .ascii-map__cap .ascii-map__cap-0:hover { text-decoration: underline; }
+.hero-scene .ascii-map__cap .ascii-map__cap-0.on { color: var(--attack); }
+.hero-scene .ascii-map__cap .ascii-map__cap-1.on { color: var(--detect); }
+.hero-scene .ascii-map__cap :is(.ascii-map__cap-2, .ascii-map__cap-3).on { color: var(--respond); }
+.hero-scene .ascii-map__pause { margin: 0 0 0 auto; padding: 0; border: 0; background: none; font: inherit; color: var(--text-faint); cursor: pointer; }
+.hero-scene .ascii-map__pause::before { content: "["; } .hero-scene .ascii-map__pause::after { content: "]"; }
+.hero-scene .ascii-map__pause:hover, .hero-scene .ascii-map__pause:focus-visible { color: var(--accent-ink); background: var(--accent); border-radius: var(--radius-sm); outline: none; }
+.hero-scene .ascii-map__pause[hidden] { display: none; }
