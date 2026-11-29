@@ -6,7 +6,8 @@
 
 import { Grid, walk, type Cell, type Step } from "./grid";
 
-export interface Edge { el: Element | null; cells: Cell[]; to: string | null; k: string }
+/** A line: its cells in order, the box it leaves (`from`) and the one it points at (`to`), and its colour class. */
+export interface Edge { el: Element | null; cells: Cell[]; from: string | null; to: string | null; k: string }
 export interface Drawing { g: Grid; edges: Edge[]; nodes: Map<string, Element> }
 
 const num = (v: string | null): number => (v ? parseFloat(v) || 0 : 0);
@@ -23,18 +24,24 @@ function offset(el: Element, svg: Element): [number, number] {
 }
 
 /** The colour class of a node: its role--x class, the landing page's project colour (em-site,
- * em-project, em-lab on the node or its box group), or neutral. */
+ * em-project, em-lab, em-work on the node or its box group), or neutral. */
 const role = (el: Element): string => {
   const all = `${cls(el)} ${cls(el.querySelector("g"))}`;
-  return all.match(/role--([\w-]+)/)?.[1] ?? all.match(/\bem-(site|project|lab|path)\b/)?.[1] ?? "neutral";
+  return all.match(/role--([\w-]+)/)?.[1] ?? all.match(/\bem-(site|project|lab|work|path)\b/)?.[1] ?? "neutral";
 };
 
-/** Word-wrap one line to `w` characters, breaking at " · " or spaces. */
+/** Word-wrap one line to `w` characters, breaking at " · " or spaces; a word longer than the line
+ * (a repository's name, a path on a phone) breaks after a hyphen or a slash rather than being cut. A
+ * " · " that does not fit at a line's end is the break itself: no line starts with it. */
 export function wrap(s: string, w: number): string[] {
   const out: string[] = [];
   let line = "";
-  for (const word of s.split(/(?<= · )|(?<= )/)) {
-    if ([...(line + word).trimEnd()].length > w && line) { out.push(line.trimEnd()); line = ""; }
+  for (const word of s.split(/(?<= · )|(?<= )|(?<=-)(?=\S)|(?<=[^\s/]\/)(?=\S)/)) {
+    if ([...(line + word).trimEnd()].length > w && line) {
+      out.push(line.trimEnd());
+      line = "";
+      if (word.trim() === "·") continue;
+    }
     line += word;
   }
   if (line.trim()) out.push(line.trimEnd());
@@ -71,25 +78,66 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
         w: wid, h: lines.length * 16, lines, k: `b-${role(el)}`, boxed: false });
     }
   }
-  // Scale: every box wide enough for its title and up to 26 characters of its words, tall enough for them wrapped.
+  // Scale: every box wide enough for its title and up to 26 characters of its words with a blank
+  // column each side of them, tall enough for them wrapped.
   let sx = 0;
-  for (const n of nodes) if (n.boxed) sx = Math.max(sx, (Math.min(26, Math.max(...n.lines.map((l) => [...l].length))) + 3) / n.w, ([...(n.lines[0] ?? "")].length + 3) / n.w);
+  for (const n of nodes) if (n.boxed) sx = Math.max(sx, (Math.min(26, Math.max(...n.lines.map((l) => [...l].length))) + 5) / n.w, ([...(n.lines[0] ?? "")].length + 5) / n.w);
   if (!sx) sx = 0.12;
-  const cols = Math.ceil(vb[2] * sx) + 2;
-  if (cols > maxCols) sx *= maxCols / cols;
+  // Across, the boxes keep that scale and the room between them gives way first: the drawing's
+  // width is cut into spans that a box covers and spans between boxes, and when the whole would not
+  // fit, only the latter shrink, each down to no fewer than GAP columns (a line with a word on it,
+  // a blank either side) or what it had. Only when the boxes alone do not fit does everything shrink
+  // alike. Two columns of margin are not scaled with the drawing.
+  const GAP = 9;
+  const x0 = vb[0], x1 = vb[0] + vb[2];
+  const spans: [number, number][] = nodes.map((n) => [Math.max(x0, n.x), Math.min(x1, n.x + n.w)] as [number, number]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  const cover: [number, number][] = [];
+  for (const [a, b] of spans) { const last = cover[cover.length - 1]; if (last && a <= last[1]) last[1] = Math.max(last[1], b); else cover.push([a, b]); }
+  const segs: { a: number; b: number; box: boolean }[] = [];
+  let at = x0;
+  for (const [a, b] of cover) { if (a > at) segs.push({ a: at, b: a, box: false }); segs.push({ a, b, box: true }); at = b; }
+  if (at < x1) segs.push({ a: at, b: x1, box: false });
+  let sb = sx, sg = sx;
+  const gapCols = (len: number, k: number): number => Math.max(Math.min(GAP, len * sb), len * k);
+  const width = (k: number): number => segs.reduce((t, sg2) => t + (sg2.box ? (sg2.b - sg2.a) * sb : gapCols(sg2.b - sg2.a, k)), 0);
+  if (width(sg) > maxCols - 2) {
+    if (width(0) <= maxCols - 2) { let lo = 0, hi = sg; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (width(mid) > maxCols - 2) hi = mid; else lo = mid; } sg = lo; }
+    else { sb = sg = sx * (maxCols - 2) / (vb[2] * sx); }
+  }
+  /** A point's column: through the spans, each at its own scale. */
+  const Xf = (x: number): number => {
+    let c = 0;
+    for (const sg2 of segs) {
+      const len = sg2.b - sg2.a, cols = sg2.box ? len * sb : gapCols(len, sg);
+      if (x <= sg2.b) return c + (len ? ((x - sg2.a) / len) * cols : 0);
+      c += cols;
+    }
+    return c + (x - x1) * sb;
+  };
   const wrapped = new Map<NodeIn, string[]>();
+  const titleRows = new Map<NodeIn, number>();
   let sy = 0;
   for (const n of nodes) {
     if (!n.boxed) { wrapped.set(n, n.lines); continue; }
-    const iw = Math.max(4, Math.round((n.x + n.w) * sx) - Math.round(n.x * sx) - 1);
-    const ws = n.lines.flatMap((l, i) => (i === 0 ? [[...l].slice(0, iw).join("")] : wrap(l, iw)));
+    // The words keep a blank column from each side of their box, never touching its frame, unless a
+    // word of theirs is longer than that leaves: a word is never cut.
+    const inner = Math.max(4, Math.round(Xf(n.x + n.w)) - Math.round(Xf(n.x)) - 1);
+    const longest = Math.max(0, ...n.lines.flatMap((l) => l.split(/\s+/)).map((w) => [...w].length));
+    const iw = inner - 2 >= Math.min(longest, inner) ? inner - 2 : inner;
+    // The title wraps like the words below it (on a narrow screen a box has fewer columns than its
+    // name has letters): the box grows by a row rather than cutting the name.
+    const title = wrap(n.lines[0] ?? "", iw);
+    const ws = [...title, ...n.lines.slice(1).flatMap((l) => wrap(l, iw))];
     wrapped.set(n, ws);
-    sy = Math.max(sy, (ws.length + 2.2) / n.h);
+    titleRows.set(n, Math.max(1, title.length));
+    // Down, the scale a box of up to four rows of words needs: one with more grows by its own rows
+    // (r1 below), so the tallest box does not stretch every box and every gap of the drawing.
+    sy = Math.max(sy, (Math.min(ws.length, 4) + 2.2) / n.h);
   }
   if (!sy) sy = 0.06;
-  const X = (x: number): number => Math.round((x - vb[0]) * sx);
+  const X = (x: number): number => Math.round(Xf(x));
   const Y = (y: number): number => Math.round((y - vb[1]) * sy);
-  const g = new Grid(Math.ceil(vb[2] * sx) + 2);
+  const g = new Grid(Math.ceil(Xf(x1) - 1e-6) + 2);
   g.put(Math.ceil(vb[3] * sy) + 1, 0, " ");
 
   // Zones, then their titles (lines pass behind a title).
@@ -111,7 +159,12 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
       const r = [Y(y) - 1, Y(y) - 2].find((rr) => /^[┄╭]$/.test(g.get(rr, X(x)))) ?? Y(y);
       // A zone's name in capitals, as a terminal heading; a subtitle drawn as its own text stays as written.
       const isSub = /sub/.test(cls(t));
-      g.put(r, X(x), ` ${isSub ? main : main.toUpperCase()} `, isSub ? "z-s" : "z-t");
+      // A subtitle of its own wider than the room left to its zone's right edge (or the drawing's)
+      // wraps into the rows under it.
+      let end = g.w;
+      for (let c = X(x) + 1; c < g.w; c++) if (/^[┆╮╯]$/.test(g.get(r, c))) { end = c; break; }
+      if (isSub) wrap(main, Math.max(8, end - 2 - X(x))).forEach((l, i) => g.put(r + i, X(x), ` ${l} `, "z-s"));
+      else g.put(r, X(x), ` ${main.toUpperCase()} `, "z-t");
       if (sub) g.put(r, X(x) + [...main].length + 3, `${sub} `, "z-s");
     } else {
       const s = (t.textContent ?? "").trim();
@@ -130,7 +183,7 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
       continue;
     }
     const r0 = Y(n.y), c0 = X(n.x), c1 = X(n.x + n.w), r1 = Math.max(r0 + ws.length + 1, Y(n.y + n.h));
-    g.box(n.id, r0, c0, c1 - c0 + 1, r1 - r0 + 1, n.k, ws, Math.floor((r1 - r0 - 1 - ws.length) / 2));
+    g.box(n.id, r0, c0, c1 - c0 + 1, r1 - r0 + 1, n.k, ws, Math.floor((r1 - r0 - 1 - ws.length) / 2), titleRows.get(n) ?? 1);
     boxes.push({ n, r0, c0, r1, c1 });
   }
   const boxAt = (r: number, c: number) => boxes.find((b) => r >= b.r0 && r <= b.r1 && c >= b.c0 && c <= b.c1);
@@ -152,17 +205,20 @@ export function fromSvg(svg: SVGSVGElement, maxCols: number): Drawing {
     while (cells.length && boxAt(cells[cells.length - 1][0], cells[cells.length - 1][1])) cells.pop();
     while (cells.length && boxAt(cells[0][0], cells[0][1])) cells.shift();
     if (!cells.length) continue;
-    const end = cells[cells.length - 1];
+    const end = cells[cells.length - 1], start = cells[0];
     const to = boxAt(end[0] + end[2], end[1] + end[3])?.n ?? null;
+    const from = boxAt(start[0] - start[2], start[1] - start[3])?.n ?? null;
     const k = to ? `r-${to.k.slice(2)}` : "r-neutral";
-    edges.push({ el: group ?? p, cells: g.line(cells, k), to: to?.id ?? null, k });
+    edges.push({ el: group ?? p, cells: g.line(cells, k), from: from?.id ?? null, to: to?.id ?? null, k });
   }
 
-  // Edge labels, where they find blank cells next to their spot.
+  // Edge labels, where they find blank cells next to their spot: a blank cell each side of them
+  // where there is one, so a label never runs into a frame or a line.
   for (const l of labels) {
     const len = [...l.s].length;
     const r = Y(l.y) - 1, c = X(l.x) - (l.a === "middle" ? Math.floor(len / 2) : l.a === "end" ? len : 0);
-    const spot = [[r, c], [r - 1, c], [r + 1, c], [r, c + 1], [r, c - 1]].find(([rr, cc]) => g.blank(rr, cc, len));
+    const spots = [[r, c], [r - 1, c], [r + 1, c], [r, c + 1], [r, c - 1], [r, c + 2], [r, c - 2]];
+    const spot = spots.find(([rr, cc]) => g.blank(rr, cc - 1, len + 2)) ?? spots.slice(0, 5).find(([rr, cc]) => g.blank(rr, cc, len));
     if (spot) g.put(spot[0], spot[1], l.s, "lbl");
   }
   return { g, edges, nodes: map };

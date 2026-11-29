@@ -1,0 +1,150 @@
+/* The site as a TUI on one exact character grid, in ASCII mode (html.ascii): the look the owner chose
+ * from the mock-ups (src/mock, a). One mono font at the size whose advance is 8 px (LabMono's advance
+ * is 1233/2048 em), 16 px lines; every width in px of the cell, every height and gap in rows, so
+ * everything lands on a cell. Box-drawing frames round the boxes a page names (src/ascii/tui.ts
+ * draws them to each box's measured size), one 120-column column on a desktop with the words' 96 at
+ * its left edge, no glow, no scanlines,
+ * no decoration that is not a character. Nothing here applies when the mode is off: the normal look
+ * is styles.css's alone. Imported first by each page's own grid stylesheet (the landing page's
+ * src/terminal/terminal.css), which is linked after styles.css, so a rule here outranks one there of
+ * the same specificity. The drawing and the popup come from ascii.css. This file is copied into every
+ * repository that serves a page of the site, with the rest of src/ascii (test/unit/ascii-copies.test.ts). */
+
+html.ascii:root, html.ascii:root[data-theme] {
+  --cell: 13.2879px;
+  --row: 16px; /* the line: every height and gap is a whole number of these (not the lh unit, which a phone browser of 2022 does not have, and then drops the whole declaration) */
+  /* The column (120, or what the viewport holds less two of gutter each side), the measure in it,
+   * the whole-cell offset that centres the column, and the app's figure centred on the same axis:
+   * set by tui.ts before first paint from the viewport's width and the cell; these are the narrowest
+   * phone's, should the script not run. */
+  --col: 40; --cols: 40; --left: 2; --fig: 40; --fig-left: 2;
+  --cw: 8px; /* the cell's width: every width is a multiple of it in px, not ch, which WebKit rounds short of the glyph */
+  --frame: #3a463e;
+  font-size: var(--cell); line-height: var(--row); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip;
+}
+
+/* ---------- the grid ---------- */
+html.ascii body { margin: 0; font: 400 var(--cell)/var(--row) var(--font-mono); color: var(--text); overflow-wrap: anywhere;
+  font-variant-ligatures: none; font-kerning: none; font-feature-settings: "liga" 0, "kern" 0;
+  /* A stacking context, so the field below lies over the background and under everything else. */
+  position: relative; z-index: 0; }
+/* Everything the same size, on the line (the h1 below is the one exception, sized in whole cells). */
+/* Not inside a native island (.ascii-native: a part of a page shown as it is with the mode off, in a
+ * window on the grid): there none of the grid's type, margins, lists or marks apply. */
+html.ascii :is(h2, h3, h4, p, li, a, span, strong, em, button, figcaption, small, .small, .btn, .eyebrow, .brand, .site-nav a, .hero__lead, .section__lead):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) {
+  font-size: var(--cell); line-height: var(--row); letter-spacing: 0; }
+html.ascii :is(h1, h2, h3, h4, p, ul, ol, figure, figcaption, aside):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { margin: 0; }
+html.ascii :is(ul, ol):where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { padding: 0; list-style: none; }
+html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { color: var(--accent); text-decoration: none; }
+html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)):hover, html.ascii a:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)):focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+html.ascii strong:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { color: var(--accent); font-weight: 700; }
+html.ascii .skip-link { left: calc(2 * var(--cw)); }
+
+/* One grid, one origin, one column: the column (120 cells, or what a narrow screen holds less two
+ * of gutter each side) at the whole-cell offset that centres it, the words' measure (96 at most) at
+ * its left edge; the header, the hero and every figure take the column's whole width, so they all
+ * share its two edges. A frame drawn to a box is then exactly as wide as the box, and every column
+ * of the page is a column of the grid. */
+html.ascii .wrap { width: calc(var(--cols) * var(--cw)); max-width: 100%; margin: 0 0 0 calc(var(--left) * var(--cw)); padding: 0; }
+
+/* ---------- the field behind the page ---------- */
+/* Two tiles of faint dots on the cell grid, fixed, the compositor's to scroll and to move: the near
+ * one drifts down and right a cell every second and a half, the far one up and left at half that
+ * pace, and each breathes on its own slow count. Transform and opacity only, on layers of their
+ * own: no script, no paint, whatever the page does. Noticeable when looked at, quiet when read over;
+ * the dots are a tenth as bright as the text, so the text keeps its contrast on them. */
+html.ascii body::before, html.ascii body::after { content: ""; position: fixed; top: -256px; left: -256px; width: calc(100% + 512px); height: calc(100% + 512px); z-index: -1; pointer-events: none;
+  background: url("./field-dots.svg") 0 0 / 256px 256px repeat; will-change: transform, opacity; }
+html.ascii body::before { animation: field-near 48s linear infinite, field-breathe 9s ease-in-out infinite alternate; }
+html.ascii body::after { background-image: url("./field-shade.svg"); animation: field-far 96s linear infinite, field-breathe 13s ease-in-out -5s infinite alternate-reverse; }
+@keyframes field-near { to { transform: translate(256px, 256px); } }
+@keyframes field-far { to { transform: translate(-256px, -256px); } }
+@keyframes field-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html.ascii body::before, html.ascii body::after { animation: none; } }
+/* Paused by the visitor (a page's own control, the landing page's shell): the field stands still too. */
+html.ascii.ascii-held body::before, html.ascii.ascii-held body::after { animation-play-state: paused; }
+
+/* ---------- the header: one row, two on a phone ---------- */
+html.ascii .site-header { position: sticky; top: 0; z-index: 10; background: var(--bg); border: 0; backdrop-filter: none; }
+html.ascii .site-header__inner { width: calc(var(--col) * var(--cw)); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 calc(2 * var(--cw)); min-height: 0; padding-block: var(--row); }
+html.ascii .site-header::after { content: ""; display: block; height: var(--row); background: repeating-linear-gradient(90deg, var(--frame) 0 5px, transparent 5px 8px) center / 100% 1px no-repeat var(--bg); }
+/* The header stands in front: a section reached by a link stops under it, not behind it. */
+html.ascii [id] { scroll-margin-top: calc(4 * var(--row)); }
+html.ascii .brand { display: inline-flex; gap: 0 var(--cw); font-weight: 700; color: var(--text); }
+html.ascii .brand:hover, html.ascii .brand:focus-visible { background: none; color: var(--accent); }
+html.ascii .brand__name { overflow: visible; text-overflow: clip; }
+html.ascii .brand__mark, html.ascii .brand__dot { color: var(--accent); }
+html.ascii .site-nav ul { display: flex; gap: 0 var(--cw); flex-wrap: wrap; }
+html.ascii .site-nav a { color: var(--text-muted); padding: 0; background: none; }
+html.ascii .site-nav a:hover, html.ascii .site-nav a:focus-visible { color: var(--accent-ink); }
+html.ascii .site-header__tools { display: none; }
+
+/* ---------- the hero, the eyebrows, the title ---------- */
+/* No gap of its own under it: the hero's last row (its log's, where it has a picture) and the first
+ * section's top padding are the space between them. */
+html.ascii .hero { padding-block: calc(2 * var(--row)) 0; background: none; border: 0; }
+/* The eyebrow as a titled line, ┌─[ TITLE ]──, whole at every width: a long one (on a phone) wraps
+ * under its own first letter, and the closing bracket stays with the last word. */
+html.ascii .eyebrow { font-weight: 400; color: var(--detect); text-transform: uppercase; letter-spacing: 0; margin: 0 0 var(--row);
+  padding-left: calc(4 * var(--cw)); text-indent: calc(-4 * var(--cw)); }
+html.ascii .eyebrow::before, html.ascii .eyebrow::after { text-transform: none; }
+html.ascii .eyebrow::after { content: "\00a0]──"; }
+/* The name: large mono text, three cells tall (two on a phone), still on the grid: its advance is
+ * three cells wide and its line three tall. */
+/* Balanced, so a title that wraps never leaves one word alone on its last line. */
+html.ascii h1 { font-size: calc(var(--cell) * 3); line-height: calc(3 * var(--row)); font-weight: 700; letter-spacing: 0; color: var(--accent); margin: 0 0 var(--row); text-wrap: balance; }
+html.ascii h1::before { content: none; }
+@media (max-width: 760px) { html.ascii h1 { font-size: calc(var(--cell) * 2); line-height: calc(2 * var(--row)); } }
+
+/* ---------- sections, boxes ---------- */
+html.ascii .section { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); border: 0; }
+html.ascii .section__head { margin-bottom: var(--row); }
+html.ascii h2:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font-weight: 700; margin: 0 0 var(--row); }
+html.ascii h3:where(:not(.ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *)) { font-weight: 700; }
+html.ascii .section__lead { max-width: calc(80 * var(--cw)); color: var(--text-muted); }
+html.ascii .small { color: var(--text-muted); }
+/* A box (a card, a figure: whatever the page names to mountGrid, marked .tui-box): a frame of
+ * box-drawing characters round it, drawn by tui.ts to the box's measured size, its title
+ * (data-title) on the top edge; the content one row and two columns in from it. Opaque, so the
+ * field passes behind it, not through its words. */
+html.ascii .tui-box { position: relative; padding: var(--row) calc(2 * var(--cw)); border: 0; background: var(--bg); box-shadow: none; gap: 0; }
+/* Made up to whole rows (--snap, tui.ts's frame): a last line of nothing, so its frame is exactly the box. */
+html.ascii .tui-box::after { content: ""; display: block; flex: none; grid-column: 1 / -1; height: var(--snap, 0px); }
+html.ascii .box__frame { position: absolute; inset: 0; margin: 0; font: 400 var(--cell)/var(--row) var(--font-mono); letter-spacing: 0; white-space: pre; color: var(--frame); pointer-events: none; user-select: none; overflow: hidden; }
+html.ascii .box__frame .t { color: var(--text-muted); font-weight: 700; }
+
+/* ---------- the drawings ---------- */
+/* The drawing and its layers on the page's own row, centred in their figure. */
+html.ascii .ascii-dg-wrap { margin-inline: auto; }
+html.ascii :is(.ascii-dg, .ascii-dg-fx, .ascii-dg-pk, .ascii-dg-lit, .ascii-tip) { line-height: var(--row); }
+/* The popup in the cell's font too, so its frame is straight where glyph advances are not rounded (WebKit). */
+html.ascii .ascii-tip { font-size: var(--cell); }
+
+/* ---------- the buttons ---------- */
+html.ascii .btn { display: inline-block; min-height: 0; padding: 0; border: 0; margin: 0; font-weight: 700; background: none; transition: none; transform: none; }
+html.ascii .btn--primary { color: var(--accent-ink); background: var(--accent); }
+html.ascii .btn--primary:hover, html.ascii .btn--primary:focus-visible { background: var(--text); color: var(--accent-ink); }
+html.ascii .btn--ghost { color: var(--accent); }
+html.ascii .btn--ghost:hover, html.ascii .btn--ghost:focus-visible { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- the footer ---------- */
+html.ascii .site-footer { padding-block: calc(2 * var(--row)) calc(3 * var(--row)); border: 0; background: none; }
+html.ascii .site-footer::before { content: ""; display: block; height: var(--row); margin-bottom: var(--row); background: repeating-linear-gradient(90deg, var(--frame) 0 5px, transparent 5px 8px) center / 100% 1px no-repeat; }
+html.ascii .site-footer__inner > * + * { margin-top: var(--row); }
+
+/* ---------- the words: read as the normal look sets them ---------- */
+/* The page is a TUI where it is a frame, a drawing, a heading, a label or a control; what is meant to
+ * be read (a paragraph, a list's words, a caption, a quote) is set as with the mode off: the system's
+ * sans at 16 px on 24 px lines. A page keeps a run of words on the grid by marking it
+ * data-grid-words; code stays in the grid's font. (#main or main: an id's weight, over a page's own
+ * rule for everything under #main.) */
+html.ascii { --font-read: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) {
+  font-family: var(--font-read); font-size: 16px; line-height: 24px; letter-spacing: normal; overflow-wrap: break-word;
+  font-variant-ligatures: normal; font-kerning: auto; font-feature-settings: normal; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) :not(code, kbd, samp, .box__frame, .box__frame *) {
+  font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit; }
+html.ascii body :is(#main, main) :is(p, li, figcaption, blockquote):where(:not(.eyebrow, .card__status, .card__tags, .card__actions, .skills li, pre *, [class^="ascii-"], [class*=" ascii-"]:not([class*="-host"]), :is(.ascii-hero, .ascii-map, .ascii-orb, .ascii-dg-wrap, .ascii-tip) *, .ascii-native > :not(.box__frame), .ascii-native > :not(.box__frame) *, [data-grid-words], [data-grid-words] *, .vdemo, .vdemo *)) :is(code, kbd, samp) { font-family: var(--font-mono); font-size: 14px; }
+/* A section's heading a size up, on two rows, still the grid's font. */
+html.ascii body :is(#main, main) .section__head h2 { font-size: 20px; line-height: 32px; }
+html.ascii body :is(#main, main) .section__head h2 * { font-size: inherit; line-height: inherit; }

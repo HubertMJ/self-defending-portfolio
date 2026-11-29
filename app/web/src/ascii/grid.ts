@@ -1,5 +1,5 @@
 // A grid of characters for the ASCII mode's drawings: boxes, dashed zones, routed lines, and an
-// overlay per frame (packets riding a route, a box flipping to double lines while its title decodes).
+// overlay of what is lit (a box in a state, a hot line, the focused box's fill).
 // It renders into a <pre> with DOM nodes only, one <span> per run of one class (Trusted Types: no
 // HTML strings).
 
@@ -62,16 +62,16 @@ export class Grid {
     for (const ch of s) { if (x >= 0 && x < this.w) { this.c[r][x] = ch; this.k[r][x] = k; } x++; }
   }
 
-  /** A box: its first line is the title (k-t), the rest its words (k-s), centred and cut to fit,
-   * starting `top` rows below the frame. */
-  box(id: string, r: number, c: number, w: number, h: number, k: string, lines: (string | null)[], top = 0): GBox {
+  /** A box: its first line (`titleRows` lines) is the title (k-t), the rest its words (k-s), centred
+   * and cut to fit, starting `top` rows below the frame. */
+  box(id: string, r: number, c: number, w: number, h: number, k: string, lines: (string | null)[], top = 0, titleRows = 1): GBox {
     this.put(r, c, `┌${"─".repeat(w - 2)}┐`, k);
     for (let i = 1; i < h - 1; i++) { this.put(r + i, c, "│", k); this.put(r + i, c + w - 1, "│", k); }
     this.put(r + h - 1, c, `└${"─".repeat(w - 2)}┘`, k);
     lines.forEach((s, i) => {
       if (s == null || top + i > h - 3) return;
       const t = [...s].slice(0, w - 2).join("");
-      this.put(r + 1 + top + i, c + 1 + Math.floor((w - 2 - [...t].length) / 2), t, i === 0 ? `${k}-t` : `${k}-s`);
+      this.put(r + 1 + top + i, c + 1 + Math.floor((w - 2 - [...t].length) / 2), t, i < titleRows ? `${k}-t` : `${k}-s`);
     });
     const cells: Cell[] = [];
     for (let x = c; x < c + w; x++) cells.push([r, x], [r + h - 1, x]);
@@ -131,6 +131,42 @@ export class Grid {
     return undefined;
   }
 
+  /** Only a frame's overlay, for a layer over the drawn grid: the cells `over` names, on rows of
+   * spaces (so the drawing itself, rendered once, is not rebuilt every frame). */
+  /** The layer over the drawing: only the cells in `over`, one span per run of neighbouring cells of
+   * one class (a lit box is a few spans, not one a cell: a drawing with every box lit held well over
+   * a thousand, and laying them out again each step of a story was a long task on a phone). */
+  renderOver(layer: HTMLElement, over: Over): void {
+    const frag = document.createDocumentFragment();
+    const byRow = new Map<number, [number, string, string][]>();
+    for (const [i, [ch, k]] of over) {
+      const r = Math.floor(i / this.w), c = i - r * this.w;
+      let row = byRow.get(r);
+      if (!row) byRow.set(r, (row = []));
+      row.push([c, ch ?? this.get(r, c), k]);
+    }
+    let text = "";
+    for (let r = 0; r < this.c.length; r++) {
+      const row = byRow.get(r)?.sort((a, b) => a[0] - b[0]);
+      if (row) {
+        let x = 0;
+        for (let i = 0; i < row.length; i++) {
+          const [c, , k] = row[i];
+          let run = row[i][1], end = c + 1;
+          while (i + 1 < row.length && row[i + 1][0] === end && row[i + 1][2] === k) { i++; run += row[i][1]; end++; }
+          text += " ".repeat(c - x);
+          if (text) frag.append(text);
+          text = "";
+          const sp = document.createElement("span"); sp.className = k; sp.textContent = run; frag.append(sp);
+          x = end;
+        }
+      }
+      text += "\n";
+    }
+    frag.append(text);
+    layer.replaceChildren(frag);
+  }
+
   render(pre: HTMLElement, over?: Over): void {
     const frag = document.createDocumentFragment();
     for (let r = 0; r < this.c.length; r++) {
@@ -154,28 +190,5 @@ export class Grid {
   }
 }
 
-export const GLYPHS = "#%&@$*+=?/\\<>[]{}~^!";
-export const HEX = "0123456789abcdef";
-const DOUBLE: Record<string, string> = { "┌": "╔", "┐": "╗", "└": "╚", "┘": "╝", "─": "═", "│": "║" };
-export const pick = (s: string): string => s[Math.floor(Math.random() * s.length)];
-
-/** A box reached or lit: for a few frames its frame doubles and its title flickers through glyphs;
- * `strong` (the incident opening) inverts the whole box for the first frames instead. */
-export function boxFx(g: Grid, over: Over, b: GBox, n: number, strong = false): void {
-  const inv = strong && n > 4;
-  for (const [r, c] of b.cells) { const ch = g.get(r, c); over.set(r * g.w + c, [DOUBLE[ch] ?? ch, `${inv ? "inv" : "on"} ${b.k}`]); }
-  for (let r = b.r + 1; r < b.r + b.h - 1; r++) {
-    for (let c = b.c + 1; c < b.c + b.w - 1; c++) {
-      const ch = g.get(r, c);
-      if (inv) over.set(r * g.w + c, [ch !== " " && Math.random() < 0.3 ? pick(GLYPHS) : ch, `inv ${b.k}`]);
-      else if (r === b.r + 1 && ch !== " " && n > 3 && Math.random() < 0.15) over.set(r * g.w + c, [pick(GLYPHS), `${b.k}-t`]);
-    }
-  }
-}
-
-/** A packet: a hex digit at its head and a ▓▒░ trail behind it. */
-export function packet(g: Grid, over: Over, cells: Cell[], pos: number, k: string): void {
-  for (let t = 1; t <= 3; t++) { const q = cells[pos - t]; if (q) over.set(q[0] * g.w + q[1], ["▓▒░"[t - 1], `hot ${k}`]); }
-  const at = cells[Math.min(pos, cells.length - 1)];
-  if (at) over.set(at[0] * g.w + at[1], [pick(HEX), `pk ${k}`]);
-}
+/** One of `s` (a string's characters, an array's items) at random. */
+export const pick = <T>(s: ArrayLike<T>): T => s[Math.floor(Math.random() * s.length)];

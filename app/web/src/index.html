@@ -11,6 +11,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/{{styles.css}}">
+<link rel="stylesheet" href="/assets/{{cluster.css}}">
 <script src="/assets/{{theme.js}}"></script>
 <script type="module" src="/assets/{{main.js}}"></script>
 </head>
@@ -70,7 +71,7 @@
       </div>
       <div class="hero__numbers" id="hero-stats" hidden></div>
     </div>
-    <figure class="wrap dg-wrap" id="diagram" aria-label="Architecture, live" data-run="none">
+    <figure class="wrap dg-wrap" id="diagram" data-title="architecture, live" aria-label="Architecture, live" data-run="none">
       <div class="dg-wide">
 {{diagram.hero}}
       </div>
@@ -101,11 +102,11 @@
           Type real commands and read the real output; the cluster ends your session when it has seen enough.
         </p>
       </header>
-      <div class="section__body" id="attack-body">
+      <div class="section__body ascii-native" id="attack-body">
         <div class="attack-stage">
           <div class="tour-wrap" id="tour"></div>
           <div class="terminal-wrap">
-            <div id="terminal" class="panel panel--flush" data-state="loading">
+            <div id="terminal" class="panel panel--flush" data-title="terminal" data-state="loading">
               <p class="loading">Loading the terminal…</p>
               <noscript><p class="offline__body">The terminal needs JavaScript. The rest of this page does not.</p></noscript>
             </div>
@@ -129,14 +130,14 @@
           </div>
           <!-- Below the buttons: a message appearing here pushes nothing the visitor is looking at (2026-10-13). -->
           <p class="launch-status" id="launch-status" role="status" aria-live="polite"></p>
-          <div class="limits-panel tech-only" id="limits-panel" aria-live="polite"></div>
+          <div class="limits-panel tech-only" id="limits-panel" data-title="rate limits" aria-live="polite"></div>
         </div>
 
-        <section class="console tech-more" id="console" aria-labelledby="console-title" data-state="empty">
+        <section class="console tech-more" id="console" data-title="live run" aria-labelledby="console-title" data-state="empty">
           <noscript><p class="offline__body">The live run panel needs JavaScript.</p></noscript>
         </section>
 
-        <div class="timeline tech-more" id="timeline" aria-labelledby="timeline-title">
+        <div class="timeline tech-more" id="timeline" data-title="run history" aria-labelledby="timeline-title">
           <div class="timeline__head">
             <h3 class="panel-title" id="timeline-title">Run history</h3>
             <p class="conn" id="timeline-conn" data-state="connecting"><span class="conn__dot" aria-hidden="true"></span>Waiting for JavaScript…</p>
@@ -155,7 +156,7 @@
         <h2 id="correlation-title">What the SIEM made of it</h2>
         <p class="section__lead">Everything the cluster records also goes to a SIEM on its own VM, which the cluster can append to but not rewrite. Sigma rules from this repository run there, 1–3 min behind.</p>
       </header>
-      <div class="section__body" id="correlation-body">
+      <div class="section__body ascii-native" id="correlation-body">
         <div class="corr-scenario-wrap" id="correlation-scenario"></div>
         <div class="corr-board-wrap" id="correlation-board"></div>
         <div class="corr-metrics-wrap" id="correlation-metrics"></div>
@@ -172,8 +173,8 @@
         <h2 id="how-title">Defence in layers, all from git</h2>
         <p class="section__lead">Seven layers an attack has to pass, every one a reviewed commit.<span class="needs-terminal"> In the terminal above, each command lights the layer that answered it.</span></p>
       </header>
-      <div class="section__body" id="how-body">
-        <div id="defence-map" class="defence-map-wrap">
+      <div class="section__body ascii-native" id="how-body">
+        <div id="defence-map" class="defence-map-wrap" data-title="seven layers">
           <noscript>
             <ol class="layers">
               <li class="layer"><h3>Edge</h3><p>Cloudflare Tunnel: the cluster opens no inbound port. TLS, HSTS and WAF at the edge.</p></li>
@@ -198,11 +199,11 @@
         <h2 id="evidence-title">What the cluster recorded</h2>
         <p class="section__lead">The latest run and the latest events, as the API published them, in Polish time (CET/CEST). Nothing here is generated in your browser.</p>
       </header>
-      <div class="section__body" id="evidence-body">
+      <div class="section__body ascii-native" id="evidence-body">
         <div class="evcard-wrap" id="evidence-card"></div>
         <p class="liveness" id="liveness"></p>
         <p class="visually-hidden" id="ticker-live" role="status"></p>
-        <div class="ticker-wrap" id="ticker">
+        <div class="ticker-wrap" id="ticker" data-title="events">
           <noscript><p class="offline__body">The live evidence needs JavaScript. The rest of this page does not.</p></noscript>
         </div>
         <div class="evdetail-wrap" id="evidence-detail"></div>
@@ -217,8 +218,8 @@
         <h2 id="posture-title">Live security posture</h2>
         <p class="section__lead">What admission control, image scanning, the CIS benchmark and runtime detection report about this cluster right now.</p>
       </header>
-      <div class="section__body" id="posture-body">
-        <div class="panel" id="posture-panel" aria-live="polite" aria-busy="true" data-state="loading">
+      <div class="section__body ascii-native" id="posture-body">
+        <div class="panel" id="posture-panel" data-title="posture" aria-live="polite" aria-busy="true" data-state="loading">
           <p class="loading">Loading posture…</p>
           <noscript><p class="offline__body">The live panels need JavaScript. The rest of this page does not.</p></noscript>
         </div>
@@ -233,8 +234,8 @@
         <h2 id="verify-title">Verify it yourself</h2>
         <p class="section__lead">Which commit each running image was built from, by which CI run, the cosign command to check its signature, and every public endpoint this page reads.</p>
       </header>
-      <div class="section__body" id="verify-body">
-        <div class="panel" id="verify-panel">
+      <div class="section__body ascii-native" id="verify-body">
+        <div class="panel" id="verify-panel" data-title="verify">
           <p class="small">Every image is built and signed in CI from <a href="https://github.com/HubertMJ/self-defending-portfolio" rel="noopener noreferrer">the public repository</a>; with JavaScript this panel names the exact commits and digests.</p>
         </div>
       </div>

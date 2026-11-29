@@ -112,7 +112,8 @@ await mkdir(join(out, "assets"), { recursive: true });
 
 const options = {
   absWorkingDir: root,
-  entryPoints: ["src/main.ts", "src/theme.ts", "src/styles.css"],
+  // src/tui/cluster.css: the page on the character grid in ASCII mode, linked after styles.css.
+  entryPoints: ["src/main.ts", "src/theme.ts", "src/styles.css", "src/tui/cluster.css"],
   outdir: join(out, "assets"),
   entryNames: "[name]-[hash]",
   bundle: true,
@@ -123,8 +124,8 @@ const options = {
   target: ["es2022", "chrome110", "firefox110", "safari16"],
   metafile: true,
   legalComments: "none",
-  // ASCII mode's font (src/ascii/fonts), emitted beside the CSS with a content hash like the rest.
-  loader: { ".woff2": "file" },
+  // ASCII mode's font (src/ascii/fonts) and the grid's field tiles, emitted beside the CSS with a content hash like the rest.
+  loader: { ".woff2": "file", ".svg": "file" },
   assetNames: "[name]-[hash]",
   logLevel: "warning",
   plugins: mock ? [trafficPlugin, htmlPlugin] : [trafficPlugin, noMockPlugin, htmlPlugin],

@@ -2,6 +2,7 @@
 // adds the live panels on top, each of which degrades to its own offline state independently.
 
 import { setupAscii } from "./ascii";
+import { CELL } from "./ascii/tui";
 import { sayHello } from "./console-hello";
 import { ApiClient } from "./lib/api";
 import { Backfill } from "./lib/backfill";
@@ -30,6 +31,8 @@ import { mountTerminal } from "./ui/terminal";
 import { mountLimits, setupTechMode } from "./ui/tech";
 import { mountTimeline } from "./ui/timeline";
 import { mountVerify, pollProvenance } from "./ui/verify";
+import { mountFrames } from "./tui/frames";
+import { mountMap } from "./tui/map";
 import { type RateContext, blockedReason, explainRateLimit } from "./ui/scenarios";
 
 const HIDDEN_DISCONNECT_MS = 60_000;
@@ -76,11 +79,33 @@ function degradeToOneClick(): void {
   );
 }
 
+/** The boxes framed in ASCII mode: the panels and cards, as their modules draw them. */
+const FRAMED = "#diagram, .ascii-native";
+/** Their frames' titles: each section's window, named for what it holds (the diagram's is its own). */
+const FRAME_TITLES: Record<string, string> = {
+  "#attack-body": "terminal", "#correlation-body": "siem", "#how-body": "seven layers",
+  "#evidence-body": "the record", "#posture-body": "posture", "#verify-body": "verify",
+};
+
 function main(): void {
   document.documentElement.classList.add("js");
   if (prefersReducedMotion()) document.documentElement.classList.add("reduced-motion");
   setupThemeToggle();
-  setupAscii("Self-defending cluster");
+  // ASCII mode here is a TUI on one character grid (src/tui/cluster.css): the name is the h1, set
+  // large, no banner; the field behind the page is the stylesheet's; the hero's drawing is framed by
+  // the grid; the defence below (each section's body, .ascii-native) is the page as it is with the mode
+  // off, each in a window whose frame tui/frames.ts keeps;
+  // beside the name, the cluster as a live map that plays an attack round (tui/map.ts).
+  setupAscii("", {
+    cell: CELL,
+    background: false,
+    grid: "#diagram",
+    extras: (still) => {
+      const frames = mountFrames(FRAMED, FRAME_TITLES);
+      const map = mountMap(document.querySelector<HTMLElement>(".hero__statement")!, still);
+      return () => { map(); frames(); };
+    },
+  });
   // The DevTools greeting the site's other pages print too, with this image's commit (/build.json).
   sayHello({ repo: "self-defending-portfolio", buildInfo: "/build.json" });
   // The sticky header's height (the mock banner included), for what sticks below it (the tour panel).
