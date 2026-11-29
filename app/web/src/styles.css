@@ -1007,13 +1007,16 @@ html[data-folded~="verify"] #verify
 
 .posture-details {
   display: grid;
+  /* One column that never grows past the panel: an implicit (auto) column takes its widest child's
+     min-content, which with a wider font at 320 px put the figures 6 px past the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
   margin-top: 1.75rem;
 }
 
 @media (min-width: 900px) {
   .posture-details {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .posture-details .data-table,

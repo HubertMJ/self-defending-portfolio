@@ -38,7 +38,10 @@ USER root
 # carries the fixes; then this line goes.
 # brotli-libs 1.2.0-r1 too: CVE-2026-111497 (HIGH, fixed in 1.2.1-r0), the same way; and curl and
 # libcurl 8.22.0-r0: CVE-2026-92392 (HIGH, 2026-10-29).
-RUN apk --no-cache upgrade pcre2 tiff libexpat libx11 brotli-libs curl libcurl
+# libexpat, libxml2, libxslt, musl, musl-utils and zlib too: CVE-2026-113351, -117610, -118370
+# (libexpat), CVE-2026-11979, -86138, -86139 (libxml2) and the rest of a Trivy scan of the live image
+# (HIGH, 2026-11-29), the same way.
+RUN apk --no-cache upgrade pcre2 tiff libexpat libx11 brotli-libs curl libcurl libxml2 libxslt musl musl-utils zlib
 
 # Our nginx.conf includes no conf.d, so the shipped default vhost is dead config. It is removed
 # rather than left in place because the base image's 10-listen-on-ipv6-by-default.sh entrypoint
