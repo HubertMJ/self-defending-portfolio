@@ -22,4 +22,4 @@ resources:
 images:
   - name: ghcr.io/hubertmj/self-defending-portfolio/web
     newTag: main
-    digest: sha256:b60b1cb804c424a9162700756c22ef2d3417e5ef1fc844aefc0c1dca41c644ce
+    digest: sha256:48be99865127402a4c6a1fa4f6f6c0e8c6fff115486b27040c50320c716fca49
