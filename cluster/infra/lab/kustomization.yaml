@@ -27,7 +27,7 @@ images:
     # hubertjablon.ski pin: scripts/bump-image-digest.sh only rewrites this project's own images, not
     # this foreign-repo ref. Verified signed with a verified SPDX SBOM attestation
     # (scripts/verify-image.sh, the detection-lab workflow identity).
-    digest: sha256:d7d140d68e5a36c762de29a9733ef6a0dd7bb7343ebec24e2ae2c6c337b23f88
+    digest: sha256:238c1bcdb3f584d087098634ff92733304a56fb40060df2173861eb74f8bbb3b
 
 # The lab-runner CronJob's SIEM client certificate (KSOPS, ADR 0034), made and encrypted by
 # scripts/siem-lab-runner-cert.sh. The CronJob's own image digest is pinned in cronjob.yaml.
