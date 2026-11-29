@@ -22,4 +22,4 @@ images:
     # scripts/bump-image-digest.sh only rewrites this project's own images, not this foreign-repo ref.
     # Verified signed with a verified SPDX SBOM attestation (scripts/verify-image.sh, the work-mockups
     # workflow identity).
-    digest: sha256:55e63e7f7a90d26029ef7b167b7dc0a311428f0b975c83fca0a4e8018c3740ea
+    digest: sha256:d9d05f0a2599fff65753e638c09a74986d24d94608895055b5d10fec87693c24
