@@ -19,4 +19,4 @@ images:
     # HubertMJ/hubertjablon.ski 2bb959c (PR #15 diagram fonts; PR #13: five project cards, three of them systems from work,
     # linking to /work/ in cluster/infra/work; the ASCII popup inside an open dialog). cosign-verified
     # signed + SPDX SBOM (scripts/verify-image.sh).
-    digest: sha256:fc472d879033feb6741a6e08e337f0be60b56363fb307be339e8bdfc6e8d041b
+    digest: sha256:2962edf970fbc259816d74a19f15961d25f4794990938bf4e70c251fb713ac59
