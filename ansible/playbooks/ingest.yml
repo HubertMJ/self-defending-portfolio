@@ -11,11 +11,11 @@
     - name: Assert the target runs Debian 13
       ansible.builtin.assert:
         that:
-          - ansible_distribution == 'Debian'
-          - ansible_distribution_major_version is version('13', '==')
+          - ansible_facts.distribution == 'Debian'
+          - ansible_facts.distribution_major_version is version('13', '==')
         fail_msg: >-
           These roles target Debian 13 (trixie); this host reports
-          {{ ansible_distribution }} {{ ansible_distribution_major_version }}.
+          {{ ansible_facts.distribution }} {{ ansible_facts.distribution_major_version }}.
         success_msg: Target is Debian 13.
   roles:
     - role: fluent_bit

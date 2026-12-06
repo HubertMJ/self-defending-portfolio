@@ -23,7 +23,7 @@ k3s_service_cidr: 10.43.0.0/16
 
 # Address the node advertises and binds services on. Defaults to the primary
 # IPv4 address from facts.
-k3s_node_ip: "{{ ansible_default_ipv4.address }}"
+k3s_node_ip: "{{ ansible_facts.default_ipv4.address }}"
 
 # Additional names and addresses placed in the apiserver serving certificate.
 k3s_tls_sans:

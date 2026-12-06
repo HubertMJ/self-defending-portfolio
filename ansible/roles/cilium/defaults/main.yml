@@ -28,7 +28,7 @@ cilium_kubeconfig: /etc/rancher/k3s/k3s.yaml
 
 # Cilium must reach the API server directly: kube-proxy is disabled, so the
 # in-cluster 10.43.0.1 service VIP does not exist until Cilium itself is up.
-cilium_k8s_service_host: "{{ k3s_node_ip | default(ansible_default_ipv4.address) }}"
+cilium_k8s_service_host: "{{ k3s_node_ip | default(ansible_facts.default_ipv4.address) }}"
 cilium_k8s_service_port: 6443
 
 # Pod CIDR. Must equal k3s_cluster_cidr, otherwise native routing drops traffic.

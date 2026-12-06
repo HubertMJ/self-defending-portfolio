@@ -15,6 +15,8 @@
           kernel.panic_on_oops kernel.keys.root_maxkeys kernel.keys.root_maxbytes
       register: cluster_protect_kernel
       changed_when: false
+      # a read: run it under --check too, or the assert below sees nothing and fails
+      check_mode: false
 
     - name: Assert the kernel matches kubelet's expected defaults
       ansible.builtin.assert:

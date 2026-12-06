@@ -64,7 +64,7 @@
         cmd: >-
           /sbin/sysctl -n net.ipv4.conf.all.rp_filter
           net.ipv4.conf.default.rp_filter
-          net.ipv4.conf.{{ ansible_default_ipv4.interface }}.rp_filter
+          net.ipv4.conf.{{ ansible_facts.default_ipv4.interface }}.rp_filter
           net.ipv4.ip_forward
       register: verify_sysctl
       changed_when: false
@@ -75,7 +75,7 @@
           - verify_sysctl.stdout_lines[0:3] == ['0', '0', '0']
           - verify_sysctl.stdout_lines[3] == '1'
         fail_msg: >-
-          rp_filter or ip_forward is wrong (all/default/{{ ansible_default_ipv4.interface }}/forward
+          rp_filter or ip_forward is wrong (all/default/{{ ansible_facts.default_ipv4.interface }}/forward
           = {{ verify_sysctl.stdout_lines | join('/') }}); Cilium networking will break.
         success_msg: Kernel networking matches Cilium's requirements.
 
@@ -328,7 +328,7 @@
     - name: Read the effective reverse-path filtering and the k3s-only files
       ansible.builtin.command:
         cmd: >-
-          cat /proc/sys/net/ipv4/conf/all/rp_filter /proc/sys/net/ipv4/conf/{{ ansible_default_ipv4.interface }}/rp_filter
+          cat /proc/sys/net/ipv4/conf/all/rp_filter /proc/sys/net/ipv4/conf/{{ ansible_facts.default_ipv4.interface }}/rp_filter
           /proc/sys/net/ipv4/ip_forward
       register: verify_rp
       changed_when: false
@@ -345,7 +345,7 @@
           - verify_rp.stdout_lines == ['1', '1', '0']
           - verify_k3s_files.results | selectattr('stat.exists') | list | length == 0
         fail_msg: >-
-          rp_filter all/{{ ansible_default_ipv4.interface }} and ip_forward = {{ verify_rp.stdout_lines | join('/') }};
+          rp_filter all/{{ ansible_facts.default_ipv4.interface }} and ip_forward = {{ verify_rp.stdout_lines | join('/') }};
           k3s-only files present: {{ verify_k3s_files.results | selectattr('stat.exists') | map(attribute='item') | list }}.
         success_msg: rp_filter strict, forwarding off, no Cilium or k3s files.
 

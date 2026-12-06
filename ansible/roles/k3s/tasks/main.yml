@@ -31,7 +31,8 @@
     state: link
     owner: root
     group: root
-    mode: "0755"
+    # no mode: a symlink's own mode is always 0777 on Linux, so asking for one only reported a change
+    # on every run; the binary it points at has its own mode where it is installed
     follow: false
   loop: "{{ k3s_symlinks }}"
 
