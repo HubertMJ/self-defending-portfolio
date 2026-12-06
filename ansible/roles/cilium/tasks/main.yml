@@ -5,6 +5,8 @@
   register: cilium_helm_installed
   changed_when: false
   failed_when: false
+  # a read: under --check too, or the install block below runs on every check
+  check_mode: false
 
 - name: Install the pinned helm client
   when: cilium_helm_installed.stdout | default('') is not search(cilium_helm_version)

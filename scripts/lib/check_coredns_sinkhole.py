@@ -285,8 +285,7 @@ def render(root: Path, template: str = None, overrides: dict = None):
     # What only a running play has; the values restate the single-node inventory.
     context.update({
         "ansible_managed": "Ansible managed",
-        "ansible_facts": {"hostname": HOST},
-        "ansible_default_ipv4": {"address": context.get("k3s_node_ip", "10.4.1.20")},
+        "ansible_facts": {"hostname": HOST, "default_ipv4": {"address": context.get("k3s_node_ip", "10.4.1.20")}},
     })
     context.update(overrides or {})
     if template is None:

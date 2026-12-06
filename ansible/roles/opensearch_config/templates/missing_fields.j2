@@ -7,6 +7,7 @@
 {%- endmacro -%}
 {%- set live = opensearch_config_stream_mapping.json -%}
 {%- set write_index = live.keys() | sort | last -%}
-{%- set have = leaves(live[write_index].mappings.properties | default({}), '').split(',') -%}
-{%- set want = leaves((lookup('ansible.builtin.template', 'index_template.json.j2') | from_json).template.mappings.properties, '').split(',') -%}
+{#- (… or '') because since ansible-core 2.19 a macro that renders nothing returns None, not '' -#}
+{%- set have = (leaves(live[write_index].mappings.properties | default({}), '') or '').split(',') -%}
+{%- set want = (leaves((lookup('ansible.builtin.template', 'index_template.json.j2') | from_json).template.mappings.properties, '') or '').split(',') -%}
 {{ want | reject('equalto', '') | reject('in', have) | join(',') }}

@@ -13,12 +13,12 @@
 # virtio serial port and an empty [Install] section, so there is nothing to
 # enable - udev starts it when the port appears. It is only managed here where a
 # virtio port can exist at all; the smoke-test container is not a KVM guest, and
-# ansible_virtualization_type reports docker there.
+# ansible_facts.virtualization_type reports docker there.
 - name: Ensure the QEMU guest agent is running
   ansible.builtin.systemd_service:
     name: qemu-guest-agent
     state: started
-  when: ansible_virtualization_type == 'kvm'
+  when: ansible_facts.virtualization_type == 'kvm'
 
 - name: Install systemd-timesyncd
   ansible.builtin.apt:
@@ -33,7 +33,7 @@
     enabled: true
   when:
     - base_time_sync | bool
-    - ansible_virtualization_type not in ['docker', 'podman', 'container', 'lxc', 'containerd']
+    - ansible_facts.virtualization_type not in ['docker', 'podman', 'container', 'lxc', 'containerd']
 
 - name: Set timezone
   community.general.timezone:

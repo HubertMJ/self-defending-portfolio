@@ -34,7 +34,7 @@ firewall_k3s_api_cidrs:
 # The subnet of the host's primary interface, derived from facts. Used only as
 # a fallback when lan_cidr is not supplied by the inventory.
 firewall_default_lan_cidr: >-
-  {{ ansible_default_ipv4.network }}/{{ ansible_default_ipv4.prefix }}
+  {{ ansible_facts.default_ipv4.network }}/{{ ansible_facts.default_ipv4.prefix }}
 
 # SSH port. Derived from ssh_hardening_port so the two roles cannot drift apart
 # and lock the host out; the fallback is only used when the ssh_hardening role
