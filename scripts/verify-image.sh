@@ -29,7 +29,7 @@ case $IMAGE in
 esac
 
 DOCKER=${DOCKER:-docker}
-COSIGN_IMAGE=${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v3.1.3@sha256:9e5c2f2edc34351160407ca3416c61855bdf9403c3c5936e0f0be7fc261611b8}
+COSIGN_IMAGE=${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769}
 
 OIDC_ISSUER=${OIDC_ISSUER:-https://token.actions.githubusercontent.com}
 # Anchored at both ends on purpose: an unanchored pattern would also accept

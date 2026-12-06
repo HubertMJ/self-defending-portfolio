@@ -22,11 +22,11 @@
     "diagram": "node scripts/diagram.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
-    "@types/node": "22.20.4",
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
     "esbuild": "0.28.2",
     "jsdom": "29.1.1",
     "typescript": "6.0.3",
-    "vitest": "5.0.3"
+    "vitest": "5.1.2"
   }
 }
