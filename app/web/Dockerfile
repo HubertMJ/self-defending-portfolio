@@ -7,7 +7,7 @@
 # stage is the same nginx-unprivileged base as before. Both bases are pinned by tag *and* digest
 # (ADR 0008).
 
-FROM node:22.22.0-alpine3.23@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34 AS build
+FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
 
 WORKDIR /src
 # Lockfile first so the dependency layer is cached until the lockfile changes. `npm ci` installs
@@ -26,22 +26,20 @@ RUN npm run lint && npm test && npm run build
 
 # nginx-unprivileged rather than nginx because the stock image starts as root to bind :80, which
 # PSS `restricted` forbids (see cluster/infra/hello/deployment.yaml).
-FROM nginxinc/nginx-unprivileged:1.31.6-alpine@sha256:26b0bf6fbf07297983cb341998d79c831508787de26627dd2a112321b9c3a4af
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 
 # Build-time only; the running container never reads these. USER is restored below.
 USER root
 
-# The pinned base ships pcre2 10.48-r0, tiff 4.7.1-r0, libexpat 2.8.5-r0 and libx11 1.8.13-r0, which
-# Trivy gates on CVE-2026-103111 (HIGH, fixed in pcre2 10.49-r0), CVE-2026-4775 (HIGH, fixed in tiff
-# 4.7.2-r0), CVE-2026-77214 (HIGH, fixed in libexpat 2.9.0-r0) and CVE-2026-88806 (HIGH, fixed in
-# libx11 1.8.14-r0). Upgraded in place from Alpine's repositories until the next base-image bump
-# carries the fixes; then this line goes.
-# brotli-libs 1.2.0-r1 too: CVE-2026-111497 (HIGH, fixed in 1.2.1-r0), the same way; and curl and
-# libcurl 8.22.0-r0: CVE-2026-92392 (HIGH, 2026-10-29).
-# libexpat, libxml2, libxslt, musl, musl-utils and zlib too: CVE-2026-113351, -117610, -118370
-# (libexpat), CVE-2026-11979, -86138, -86139 (libxml2) and the rest of a Trivy scan of the live image
-# (HIGH, 2026-11-29), the same way.
-RUN apk --no-cache upgrade pcre2 tiff libexpat libx11 brotli-libs curl libcurl libxml2 libxslt musl musl-utils zlib
+# The pinned base (Alpine 3.24.2, built 2026-10-19) ships packages Trivy gates on, all HIGH. They are
+# upgraded in place from Alpine's repositories until a base-image bump carries the fixes; then they
+# leave the list. brotli-libs 1.2.0-r1: CVE-2026-111497. curl and libcurl 8.22.0-r0: CVE-2026-92392.
+# libexpat: CVE-2026-77214, CVE-2026-113351, CVE-2026-117610, CVE-2026-118370. libxml2:
+# CVE-2026-11979, CVE-2026-86138, CVE-2026-86139. libxslt, musl, musl-utils and zlib from the scan
+# of 2026-11-29. busybox, busybox-binsh and ssl_client 1.37.0-r31: CVE-2026-140044; libcrypto3 and
+# libssl3 3.5.9-r0: CVE-2026-107494, CVE-2026-124709 (2026-12-05). libx11, pcre2 and tiff left the
+# list on 2026-12-06: the base's current digest carries their fixes.
+RUN apk --no-cache upgrade brotli-libs curl libcurl libexpat libxml2 libxslt musl musl-utils zlib busybox busybox-binsh ssl_client libcrypto3 libssl3
 
 # Our nginx.conf includes no conf.d, so the shipped default vhost is dead config. It is removed
 # rather than left in place because the base image's 10-listen-on-ipv6-by-default.sh entrypoint
