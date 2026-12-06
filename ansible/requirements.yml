@@ -5,8 +5,11 @@ collections:
     version: ">=2.5.0"
   - name: ansible.posix
     version: ">=1.5.0"
+  # Capped below 14: 14.x requires ansible-core 2.19+, and requirements.in holds ansible-core <2.19
+  # (every run warned "Collection community.general does not support Ansible version 2.18.x").
+  # Lift the cap together with the ansible-core bump.
   - name: community.general
-    version: ">=9.0.0"
+    version: ">=9.0.0,<14.0.0"
   # community.crypto makes siem01's PKI (keys, CSRs, certificates; ADR 0034).
   - name: community.crypto
     version: ">=2.20.0"
